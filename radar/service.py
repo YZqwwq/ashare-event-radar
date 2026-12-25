@@ -171,6 +171,12 @@ class RadarEngine:
                         ai_errors.append(f"news#{q_item['id']}: {exc}")
                         log.warning("AI analysis failed for news#%s: %s", q_item["id"], exc)
 
+            if any(a.get("severity") in ("高", "中") for a in analyzed):
+                try:
+                    self.run_etf_judgments(refresh_intraday=False)
+                except Exception as exc:
+                    log.warning("Auto-refresh ETF judgments failed: %s", exc)
+
             return {
                 "fetched_raw": len(raw_items),
                 "inserted_new": inserted_total,
@@ -212,6 +218,38 @@ class RadarEngine:
             self.notifier.send(f"盘中剧本验证（{cp}）", summary)
         return results
 
+    def run_etf_judgments(self, checkpoint: str | None = None, refresh_intraday: bool = True) -> dict[str, Any]:
+        cp = checkpoint or datetime.now(BJ_TZ).strftime("%H:%M")
+        today = bj_today()
+        checks = self.run_intraday_verify(checkpoint=cp) if refresh_intraday else self.db.recent_intraday_checks(6)
+        snap = self.snapshot_market()
+        bt = self.run_backtest()
+        recent = self.db.recent_analyses(12)
+        res = self.analyzer.synthesize_etf_judgments(
+            trade_date=today,
+            checkpoint=cp,
+            session_tag=snap["session"],
+            etf_positions=snap["etf_positions"],
+            intraday_checks=checks,
+            overseas_quotes=snap["overseas_quotes"],
+            recent_analyses=recent,
+            history_summary=bt.get("summary_by_etf", {}),
+        )
+        self.db.save_etf_judgments(
+            trade_date=today,
+            checkpoint=cp,
+            market_tone=res.get("market_tone", ""),
+            judgments=res.get("judgments", []),
+            model=res.get("model", ""),
+        )
+        return {
+            "trade_date": today,
+            "checkpoint": cp,
+            "market_tone": res.get("market_tone", ""),
+            "judgments": self.db.get_etf_judgments(),
+            "checks": checks,
+        }
+
     def run_premarket_brief(self) -> dict[str, Any]:
         today = bj_today()
         snap = self.snapshot_market()
@@ -224,6 +262,10 @@ class RadarEngine:
         )
         title = f"{today} 盘前剧本与赔率简报"
         self.db.save_brief(today, "premarket", title, body, meta={"as_of_bj": snap["as_of_bj"]})
+        try:
+            self.run_etf_judgments(checkpoint="08:45", refresh_intraday=False)
+        except Exception:
+            pass
         self.notifier.send(title, body)
         return {"trade_date": today, "title": title, "body_md": body}
 
@@ -268,13 +310,13 @@ def start_scheduler(engine: RadarEngine, stop_event: threading.Event) -> threadi
                         done_slots.add(f"{day}:premarket")
                         log.info("Premarket brief generated for %s", day)
 
-                    # Intraday verification checkpoints: 09:35, 10:00, 14:40
+                    # Intraday verification + unified judgment checkpoints: 09:35, 10:00, 14:40
                     for cp, end_cp in (("09:35", "09:42"), ("10:00", "10:07"), ("14:40", "14:47")):
                         slot = f"{day}:verify:{cp}"
                         if cp <= hhmm <= end_cp and slot not in done_slots:
-                            engine.run_intraday_verify(checkpoint=cp)
+                            engine.run_etf_judgments(checkpoint=cp, refresh_intraday=True)
                             done_slots.add(slot)
-                            log.info("Intraday verify completed for %s %s", day, cp)
+                            log.info("Intraday verify + ETF judgments completed for %s %s", day, cp)
 
                     # 15:15 post-market review ledger backfill
                     if "15:15" <= hhmm <= "15:40" and f"{day}:review" not in done_slots:

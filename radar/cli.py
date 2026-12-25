@@ -29,6 +29,8 @@ def main() -> None:
     p_scan.add_argument("--min-score", type=int, default=5)
     p_ver = sub.add_parser("verify", help="Run intraday VWAP & gap verification")
     p_ver.add_argument("--checkpoint", default=None)
+    p_jdg = sub.add_parser("judge", help="Run intraday verify + unified AI decision for each ETF")
+    p_jdg.add_argument("--checkpoint", default=None)
     sub.add_parser("premarket", help="Generate pre-market briefing")
     sub.add_parser("review", help="Backfill T+1/T+3/T+5 review ledger")
 
@@ -50,6 +52,8 @@ def main() -> None:
             print(json.dumps(res, ensure_ascii=False, indent=2))
         elif args.cmd == "verify":
             print(json.dumps(engine.run_intraday_verify(checkpoint=args.checkpoint), ensure_ascii=False, indent=2))
+        elif args.cmd == "judge":
+            print(json.dumps(engine.run_etf_judgments(checkpoint=args.checkpoint, refresh_intraday=True), ensure_ascii=False, indent=2))
         elif args.cmd == "premarket":
             print(json.dumps(engine.run_premarket_brief(), ensure_ascii=False, indent=2))
         elif args.cmd == "review":

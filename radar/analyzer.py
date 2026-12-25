@@ -190,3 +190,155 @@ class EventAnalyzer:
             for a in recent_analyses[:5]:
                 lines.append(f"- [{a.get('severity')}] {a.get('headline_verdict') or a.get('news_title')} → {a.get('action_bias')}")
         return "\n".join(lines)
+
+    def synthesize_etf_judgments(
+        self,
+        trade_date: str,
+        checkpoint: str,
+        session_tag: str,
+        etf_positions: list[dict[str, Any]],
+        intraday_checks: list[dict[str, Any]],
+        overseas_quotes: list[dict[str, Any]],
+        recent_analyses: list[dict[str, Any]],
+        history_summary: dict[str, Any],
+    ) -> dict[str, Any]:
+        """Synthesize ONE unified decision + 3 plain-language reasons + next trigger per ETF."""
+        chk_by_code = {c["etf_code"]: c for c in intraday_checks}
+        imp_events = [a for a in recent_analyses if a.get("severity") in ("高", "中")][:6]
+
+        if self.can_call_ai():
+            sys_prompt = (
+                "你是理性、克制的买方 ETF 投研助理。请把【近期事件】【当下位置与10日赔率】【今日实时盘面均价/量比】【隔夜海外映射】"
+                "综合融合成对 588170、159507、159050 三只基金各自唯一且自洽的决策判断。\n"
+                "核心要求：\n"
+                "1. 禁止复读行情数字（如不要写‘开盘-0.70%、现价-1.93%、量比0.97’），直接用通俗中文讲清【为什么】和【怎么办】。\n"
+                "2. 消息面、赔率面、盘面三者如果冲突（例如消息偏利好但盘面资金不认账、或低位但仍在阴跌），必须给出统一的最终态度，不能自相矛盾。\n"
+                "3. 每条理由务必极简精炼（不超过 36 字），让人 3 秒看懂。\n"
+                "只返回合法 JSON：\n"
+                "{\n"
+                '  "market_tone": "一句45字以内的今日整体定调",\n'
+                '  "judgments": [\n'
+                "    {\n"
+                '      "code": "588170",\n'
+                '      "stance": "2-6字鲜明态度（如：剧本走通 / 等企稳低吸 / 暂不接飞刀 / 高位回避追高 / 观望等待）",\n'
+                '      "stance_tone": "go | wait | stop",\n'
+                '      "one_liner": "一句38字以内的核心综合判断",\n'
+                '      "reason_news": "消息面理由（有无真催化、处预期还是兑现期；无则直说近期无重大催化）",\n'
+                '      "reason_odds": "赔率面理由（跌深性价比高 / 中位一般 / 短期涨多拥挤易接盘）",\n'
+                '      "reason_tape": "盘面理由（资金承接强弱、站稳均价还是弱势阴跌）",\n'
+                '      "next_trigger": "下一步明确等待信号或证伪底线（不超过42字）"\n'
+                "    }\n"
+                "  ]\n"
+                "}"
+            )
+            payload = {
+                "trade_date": trade_date,
+                "checkpoint": checkpoint,
+                "session": session_tag,
+                "etfs": [
+                    {
+                        **p,
+                        "intraday": chk_by_code.get(p["code"]),
+                        "history_3y": history_summary.get(p["code"]),
+                    }
+                    for p in etf_positions
+                ],
+                "overseas": overseas_quotes,
+                "important_events": [
+                    {
+                        "title": a.get("news_title"),
+                        "severity": a.get("severity"),
+                        "authenticity": a.get("authenticity_level"),
+                        "stage": a.get("event_stage"),
+                        "verdict": a.get("headline_verdict"),
+                        "action_bias": a.get("action_bias"),
+                        "etf_impacts": a.get("etf_impacts_json"),
+                        "invalidation_rule": a.get("invalidation_rule"),
+                    }
+                    for a in imp_events
+                ],
+            }
+            try:
+                raw_text, usage = self._call_openai(sys_prompt, json.dumps(payload, ensure_ascii=False))
+                self.db.record_ai_usage(usage["prompt_tokens"], usage["completion_tokens"])
+                parsed = extract_json_object(raw_text)
+                if isinstance(parsed.get("judgments"), list) and len(parsed["judgments"]) >= 1:
+                    return {
+                        "market_tone": str(parsed.get("market_tone") or "").strip(),
+                        "judgments": parsed["judgments"],
+                        "model": self.settings.openai_model,
+                    }
+            except Exception:
+                pass
+
+        # Clean plain-language deterministic fallback (never echoes robotic raw numbers)
+        judgments: list[dict[str, Any]] = []
+        for p in etf_positions:
+            code = p["code"]
+            chk = chk_by_code.get(code)
+            verdict = chk.get("verdict") if chk else "观察"
+            crowded = bool(p.get("crowded"))
+            low_zone = (p.get("percentile_120d") or 50) <= 30
+            related = [a for a in imp_events if code in (a.get("matched_etfs") or [])]
+
+            if crowded and verdict == "放弃":
+                stance, tone = "高位回避", "stop"
+                one_liner = "短期涨幅偏大且盘面转弱，容易出现获利回吐，暂不接盘。"
+                next_trigger = "等充分回踩消化浮筹并重新放量企稳后再考虑。"
+            elif crowded:
+                stance, tone = "警惕追高", "wait"
+                one_liner = "近两周积累涨幅较多，赔率偏低，只观察不追高。"
+                next_trigger = "回踩不破均线且出现新催化再看，冲高回落直接放弃。"
+            elif verdict == "走通":
+                stance, tone = "剧本走通", "go"
+                one_liner = "盘面放量站稳均价线上方，资金承接明确，可顺势跟踪。"
+                next_trigger = "守住分时均价与开盘价则持有观察，放量跌破即撤退。"
+            elif low_zone and verdict == "放弃":
+                stance, tone = "暂不接飞刀", "stop"
+                one_liner = "虽然已回落至低位区间，但今日资金尚未进场承接，先等止跌。"
+                next_trigger = "等放量重新站回分时均价上方或次日缩量企稳再看低吸。"
+            elif low_zone:
+                stance, tone = "低位等承接", "wait"
+                one_liner = "位置已进入低位性价比区间，但盘面仍在震荡拉锯，耐心等右侧信号。"
+                next_trigger = "观察放量翻红站稳均价线，无量阴跌则继续空仓等。"
+            else:
+                stance, tone = "观望等待", "wait"
+                one_liner = "当前处于中位震荡，缺乏明确方向与增量资金，暂不动手。"
+                next_trigger = "等待重磅催化落地或放量突破均价线后再评估。"
+
+            reason_news = (
+                f"{related[0].get('headline_verdict') or related[0].get('news_title')}"[:36]
+                if related
+                else "近期无直接重磅事件催化，跟随板块情绪波动。"
+            )
+            reason_odds = (
+                "短期涨幅较大已偏拥挤，追高盈亏比不划算。"
+                if crowded
+                else "经历连续回调已处近半年低位，向下赔率相对友好。"
+                if low_zone
+                else "处于近半年中位区间，位置优势一般。"
+            )
+            reason_tape = (
+                "盘中放量站稳分时均价上方，买盘承接积极。"
+                if verdict == "走通"
+                else "持续压在分时均价下方且承接乏力，卖压仍占上风。"
+                if verdict == "放弃"
+                else "围绕分时均价拉锯，量能一般，大资金仍在观望。"
+            )
+            judgments.append(
+                {
+                    "code": code,
+                    "stance": stance,
+                    "stance_tone": tone,
+                    "one_liner": one_liner,
+                    "reason_news": reason_news,
+                    "reason_odds": reason_odds,
+                    "reason_tape": reason_tape,
+                    "next_trigger": next_trigger,
+                }
+            )
+        return {
+            "market_tone": f"{session_tag}：以位置赔率与资金承接为准，不追高位拥挤标的，低位标的等放量企稳。",
+            "judgments": judgments,
+            "model": "rule-fallback",
+        }

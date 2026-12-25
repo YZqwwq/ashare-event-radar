@@ -93,6 +93,35 @@ class RadarUnitTests(unittest.TestCase):
         parsed = extract_json_object('```json\n{"severity": "高", "action_bias": "观望"}\n```')
         self.assertEqual(parsed["severity"], "高")
 
+    def test_etf_judgments_persistence(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            db = RadarDB(Path(tmp) / "j.db")
+            try:
+                db.save_etf_judgments(
+                    trade_date="2026-12-25",
+                    checkpoint="13:05",
+                    market_tone="海外偏弱，低位看承接，高位不追。",
+                    judgments=[
+                        {
+                            "code": "588170",
+                            "stance": "暂不接飞刀",
+                            "stance_tone": "stop",
+                            "one_liner": "低位但暂无资金承接，先等止跌。",
+                            "reason_news": "BIS 新规落地偏利好国产设备。",
+                            "reason_odds": "近10日回调深，赔率友好。",
+                            "reason_tape": "全天压在均价下方未放量。",
+                            "next_trigger": "等放量站稳均价线上方再看。",
+                        }
+                    ],
+                    model="gpt-5.4-mini",
+                )
+                rows = db.get_etf_judgments()
+                self.assertEqual(len(rows), 1)
+                self.assertEqual(rows[0]["stance"], "暂不接飞刀")
+                self.assertEqual(rows[0]["etf_code"], "588170")
+            finally:
+                db.close()
+
 
 if __name__ == "__main__":
     unittest.main()

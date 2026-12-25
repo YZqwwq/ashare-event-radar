@@ -125,6 +125,22 @@ class RadarDB:
                 completion_tokens INTEGER NOT NULL DEFAULT 0,
                 updated_at REAL NOT NULL
             );
+
+            CREATE TABLE IF NOT EXISTS etf_judgments (
+                etf_code TEXT PRIMARY KEY,
+                trade_date TEXT NOT NULL,
+                checkpoint TEXT NOT NULL DEFAULT '',
+                stance TEXT NOT NULL DEFAULT '观望',
+                stance_tone TEXT NOT NULL DEFAULT 'wait',
+                one_liner TEXT NOT NULL DEFAULT '',
+                reason_news TEXT NOT NULL DEFAULT '',
+                reason_odds TEXT NOT NULL DEFAULT '',
+                reason_tape TEXT NOT NULL DEFAULT '',
+                next_trigger TEXT NOT NULL DEFAULT '',
+                market_tone TEXT NOT NULL DEFAULT '',
+                model TEXT NOT NULL DEFAULT '',
+                updated_at REAL NOT NULL
+            );
             """
         )
         self._conn.commit()
@@ -410,6 +426,63 @@ class RadarDB:
                 "SELECT * FROM daily_briefs ORDER BY trade_date DESC, created_at DESC LIMIT ?",
                 (limit,),
             ).fetchall()
+        return [dict(r) for r in rows]
+
+    def save_etf_judgments(
+        self,
+        trade_date: str,
+        checkpoint: str,
+        market_tone: str,
+        judgments: list[dict[str, Any]],
+        model: str = "",
+    ) -> None:
+        now = time.time()
+        with self._lock:
+            for j in judgments:
+                code = str(j.get("code") or "").strip()
+                if not code:
+                    continue
+                self._conn.execute(
+                    """
+                    INSERT INTO etf_judgments (
+                        etf_code, trade_date, checkpoint, stance, stance_tone, one_liner,
+                        reason_news, reason_odds, reason_tape, next_trigger, market_tone, model, updated_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    ON CONFLICT(etf_code) DO UPDATE SET
+                        trade_date=excluded.trade_date,
+                        checkpoint=excluded.checkpoint,
+                        stance=excluded.stance,
+                        stance_tone=excluded.stance_tone,
+                        one_liner=excluded.one_liner,
+                        reason_news=excluded.reason_news,
+                        reason_odds=excluded.reason_odds,
+                        reason_tape=excluded.reason_tape,
+                        next_trigger=excluded.next_trigger,
+                        market_tone=excluded.market_tone,
+                        model=excluded.model,
+                        updated_at=excluded.updated_at
+                    """,
+                    (
+                        code,
+                        trade_date,
+                        checkpoint,
+                        str(j.get("stance") or "观望")[:16],
+                        str(j.get("stance_tone") or "wait")[:12],
+                        str(j.get("one_liner") or "")[:120],
+                        str(j.get("reason_news") or "")[:120],
+                        str(j.get("reason_odds") or "")[:120],
+                        str(j.get("reason_tape") or "")[:120],
+                        str(j.get("next_trigger") or "")[:140],
+                        str(market_tone or "")[:140],
+                        model,
+                        now,
+                    ),
+                )
+            self._conn.commit()
+
+    def get_etf_judgments(self) -> list[dict[str, Any]]:
+        with self._lock:
+            rows = self._conn.execute("SELECT * FROM etf_judgments ORDER BY etf_code ASC").fetchall()
         return [dict(r) for r in rows]
 
     def stats_summary(self) -> dict[str, Any]:
