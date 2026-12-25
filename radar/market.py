@@ -43,6 +43,7 @@ class MarketClient:
     def __init__(self, timeout: float = 8.0) -> None:
         self.timeout = timeout
         self._daily_cache: dict[str, tuple[float, list[DailyBar]]] = {}
+        self._minute_cache: dict[str, tuple[float, dict[str, Any]]] = {}
 
     def _fetch_bytes(self, url: str, referer: str = "https://gu.qq.com/") -> bytes:
         req = urllib.request.Request(
@@ -123,7 +124,11 @@ class MarketClient:
         self._daily_cache[symbol] = (now, bars)
         return bars
 
-    def fetch_intraday_minutes(self, symbol: str) -> dict[str, Any]:
+    def fetch_intraday_minutes(self, symbol: str, ttl_sec: int = 25) -> dict[str, Any]:
+        now = time.time()
+        cached = self._minute_cache.get(symbol)
+        if cached and now - cached[0] < ttl_sec:
+            return cached[1]
         url = f"https://web.ifzq.gtimg.cn/appstock/app/minute/query?code={symbol}"
         data = json.loads(self._fetch_bytes(url).decode("utf-8", "replace"))
         node = (data.get("data") or {}).get(symbol) or {}
@@ -133,6 +138,7 @@ class MarketClient:
             trade_date = f"{trade_date[:4]}-{trade_date[4:6]}-{trade_date[6:8]}"
         rows = inner.get("data") or []
         points: list[dict[str, Any]] = []
+        prev_cum_vol = 0.0
         for line in rows:
             parts = str(line).split()
             if len(parts) < 4:
@@ -147,18 +153,23 @@ class MarketClient:
                 if price > 0 and raw_vwap > price * 20:
                     raw_vwap /= 100.0
                 vwap = raw_vwap
+                bar_vol = max(0.0, cum_vol - prev_cum_vol)
+                prev_cum_vol = cum_vol
                 points.append(
                     {
                         "time": hhmm,
                         "price": price,
                         "cum_vol": cum_vol,
+                        "bar_vol": bar_vol,
                         "cum_amt": cum_amt,
                         "vwap": vwap,
                     }
                 )
             except ValueError:
                 continue
-        return {"trade_date": trade_date, "points": points}
+        result = {"trade_date": trade_date, "points": points}
+        self._minute_cache[symbol] = (now, result)
+        return result
 
     def compute_position_metrics(
         self,

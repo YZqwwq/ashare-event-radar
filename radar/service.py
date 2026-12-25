@@ -32,16 +32,65 @@ class RadarEngine:
     def close(self) -> None:
         self.db.close()
 
-    def snapshot_market(self) -> dict[str, Any]:
+    def snapshot_market(self, include_intraday: bool = False) -> dict[str, Any]:
         etf_syms = [e["symbol"] for e in self.watchlist["etfs"]]
         overseas_syms = [o["symbol"] for o in self.watchlist["overseas"]]
         quotes = self.market.fetch_quotes(etf_syms + overseas_syms)
         crowded_10d = float(self.watchlist.get("intraday_thresholds", {}).get("pre_event_10d_crowded_pct", 8.0))
 
         etf_positions = []
+        intraday_series: dict[str, Any] = {}
         for etf in self.watchlist["etfs"]:
             q = quotes.get(etf["symbol"])
-            etf_positions.append(self.market.compute_position_metrics(etf, q, crowded_10d_pct=crowded_10d))
+            pos = self.market.compute_position_metrics(etf, q, crowded_10d_pct=crowded_10d)
+            if include_intraday:
+                try:
+                    mdata = self.market.fetch_intraday_minutes(etf["symbol"])
+                    pts = mdata.get("points") or []
+                    if pts:
+                        last_pt = pts[-1]
+                        vwap = float(last_pt["vwap"] or 0)
+                        cur_px = float(pos["price"] or last_pt["price"] or 0)
+                        if vwap > 0 and cur_px > 0:
+                            pos["live_vwap"] = round(vwap, 4)
+                            pos["live_vwap_diff_pct"] = round((cur_px / vwap - 1.0) * 100.0, 2)
+                        elapsed = max(1, min(240, len(pts)))
+                        avg_vol_5 = float(pos.get("avg_vol_5d") or 0)
+                        ref_vol = float(q.volume if q and q.volume > 0 else last_pt.get("cum_vol") or 0)
+                        if avg_vol_5 > 0 and ref_vol > 0:
+                            pos["live_vol_ratio"] = round(ref_vol / (avg_vol_5 * (elapsed / 240.0)), 2)
+                    intraday_series[etf["code"]] = {
+                        "trade_date": mdata.get("trade_date", ""),
+                        "prev_close": pos["prev_close"],
+                        "points": [
+                            [
+                                f"{p['time'][:2]}:{p['time'][2:4]}" if len(str(p["time"])) >= 4 else str(p["time"]),
+                                round(float(p["price"]), 4),
+                                round(float(p["vwap"]), 4),
+                                round(float(p.get("bar_vol", 0.0)), 1),
+                            ]
+                            for p in pts
+                        ],
+                    }
+                except Exception as exc:
+                    log.debug("Intraday series fetch skipped for %s: %s", etf["code"], exc)
+            etf_positions.append(pos)
+
+        # Compute horizontal relative-strength rank across the 3 ETFs
+        ranked = sorted(
+            [p for p in etf_positions if p.get("chg_pct") is not None],
+            key=lambda x: float(x["chg_pct"]),
+            reverse=True,
+        )
+        for idx, p in enumerate(ranked):
+            p["day_rank"] = idx + 1
+            if len(ranked) >= 2:
+                if idx == 0:
+                    p["day_rel_label"] = "今日相对最强"
+                elif idx == len(ranked) - 1:
+                    p["day_rel_label"] = "今日相对最弱"
+                else:
+                    p["day_rel_label"] = "居中"
 
         overseas_quotes = []
         for o in self.watchlist["overseas"]:
@@ -56,12 +105,15 @@ class RadarEngine:
                     "updated_at": q.updated_at if q else "",
                 }
             )
-        return {
+        out: dict[str, Any] = {
             "as_of_bj": datetime.now(BJ_TZ).strftime("%Y-%m-%d %H:%M:%S"),
             "session": current_session_tag(),
             "etf_positions": etf_positions,
             "overseas_quotes": overseas_quotes,
         }
+        if include_intraday:
+            out["intraday_series"] = intraday_series
+        return out
 
     def run_backtest(self, category: str | None = None, etf_codes: list[str] | None = None) -> dict[str, Any]:
         return self.market.evaluate_playbook_history(
