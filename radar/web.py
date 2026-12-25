@@ -13,33 +13,30 @@ log = logging.getLogger("ashare_radar.web")
 
 
 DASHBOARD_CSS = """:root {
-  --canvas: #f3f5f8;
+  --canvas: #f4f6f9;
   --surface: #ffffff;
   --surface-hover: #f8fafc;
-  --border: #e3e7ef;
-  --border-subtle: #edf0f5;
-  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 20px rgba(15, 23, 42, 0.045);
+  --border: #e5e8f0;
+  --border-subtle: #eff1f5;
+  --shadow-board: 0 1px 2px rgba(15, 23, 42, 0.035), 0 8px 24px rgba(15, 23, 42, 0.04);
   --shadow-pop: 0 14px 36px rgba(15, 23, 42, 0.14), 0 2px 6px rgba(15, 23, 42, 0.05);
   --ink-1: #0f172a;
   --ink-2: #475569;
-  --ink-3: #8c96a8;
+  --ink-3: #94a3b8;
   --accent: #2563eb;
   --accent-soft: #eff6ff;
   --up: #dc2626;
   --up-soft: #fef2f2;
-  --up-border: #fecaca;
   --dn: #059669;
   --dn-soft: #ecfdf5;
-  --dn-border: #a7f3d0;
   --warn: #b45309;
   --warn-soft: #fffbeb;
-  --warn-border: #fde68a;
 }
 * { box-sizing: border-box; }
 html, body {
   margin: 0;
   padding: 0;
-  height: 100%;
+  min-height: 100%;
   font: 14px/1.5 -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
   background: var(--canvas);
   color: var(--ink-1);
@@ -51,7 +48,7 @@ body {
   min-height: 100dvh;
 }
 
-/* Topbar */
+/* Slim Topbar */
 .topbar {
   flex: 0 0 auto;
   background: var(--surface);
@@ -60,7 +57,7 @@ body {
 }
 .topbar-inner {
   width: 100%;
-  max-width: 1480px;
+  max-width: 1460px;
   margin: 0 auto;
   padding: 9px 24px;
   display: flex;
@@ -82,7 +79,7 @@ body {
 }
 .back-link:hover { background: var(--canvas); color: var(--ink-1); }
 .back-link[hidden] { display: none; }
-h1 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
+h1 { margin: 0; font-size: 15px; font-weight: 680; letter-spacing: -0.01em; }
 .live-stamp { font-size: 12px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
 
 .tabs {
@@ -130,11 +127,11 @@ h1 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
 .btn.primary:hover { background: #1e293b; color: #fff; }
 .btn:disabled { opacity: 0.45; cursor: default; }
 
-/* Workspace */
+/* Workspace Shell */
 .workspace {
   flex: 1 1 auto;
   width: 100%;
-  max-width: 1480px;
+  max-width: 1460px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
@@ -143,40 +140,37 @@ h1 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
 .panel { flex: 1 1 auto; min-height: 0; }
 .panel[hidden] { display: none; }
 
-/* 2-Column Financial Decision Cockpit */
+/* 2-Column Orderly Cockpit: Left Unified White Comparison Board + Right Quiet Recessed Aside */
 .cockpit {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 296px;
-  gap: 22px;
-  height: 100%;
-  padding: 14px 24px 16px;
-  min-height: 0;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  gap: 24px;
+  padding: 16px 24px 20px;
+  align-items: start;
 }
 .cockpit-main {
   display: flex;
   flex-direction: column;
-  gap: 11px;
-  min-height: 0;
+  gap: 12px;
+  min-width: 0;
 }
 .cockpit-aside {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  padding: 2px 0 2px 18px;
+  gap: 18px;
+  padding: 4px 0 4px 20px;
   border-left: 1px solid var(--border);
-  min-height: 0;
-  overflow: hidden;
+  min-width: 0;
 }
 
-/* Quiet Level-0 Header Strip: Market Tone + Horizontal Peer Rank */
+/* Quiet Level-0 Header Strip */
 .tone-header {
   position: relative;
-  flex: 0 0 auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 1px 2px;
+  padding: 0 2px;
   flex-wrap: wrap;
 }
 .tone-left {
@@ -184,18 +178,18 @@ h1 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
   align-items: center;
   gap: 8px;
   min-width: 0;
-  flex: 1 1 360px;
+  flex: 1 1 320px;
 }
 .tone-tag {
   font-size: 11.5px;
-  font-weight: 650;
-  color: var(--accent);
+  font-weight: 600;
+  color: var(--ink-2);
   white-space: nowrap;
 }
 .tone-sep { color: #cbd5e1; }
 .tone-sentence {
   font-size: 13px;
-  font-weight: 460;
+  font-weight: 450;
   color: var(--ink-2);
   white-space: nowrap;
   overflow: hidden;
@@ -204,7 +198,7 @@ h1 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
 .tone-right {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   flex-shrink: 0;
 }
 .peer-bar {
@@ -216,7 +210,7 @@ h1 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.peer-sep { color: #cbd5e1; font-size: 11px; }
+.peer-sep { color: #cbd5e1; }
 .peer-item { color: var(--ink-2); font-weight: 500; }
 .text-link {
   border: 0;
@@ -250,168 +244,124 @@ h1 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
 }
 .brief-popover[hidden] { display: none; }
 
-/* Level 1 Focal Stage: 3 Parallel Elevated ETF Decision Columns */
-.etf-stream {
-  flex: 1 1 auto;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
-  min-height: 0;
-  align-items: stretch;
-}
-.etf-card {
-  display: flex;
-  flex-direction: column;
+/* Unified Elevated Comparison Board: 3 Columns Sharing Exact Horizontal Band Alignment (CSS Subgrid) */
+.board-surface {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 14px;
-  padding: 15px 16px 14px;
-  box-shadow: var(--shadow-card);
-  min-height: 0;
+  box-shadow: var(--shadow-board);
   overflow: hidden;
-  border-top: 2px solid var(--border);
 }
-.etf-card.tone-go { border-top-color: var(--dn); }
-.etf-card.tone-wait { border-top-color: #d97706; }
-.etf-card.tone-stop { border-top-color: var(--up); }
+.etf-board {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.etf-col {
+  display: grid;
+  grid-row: span 4;
+  grid-template-rows: subgrid;
+  border-right: 1px solid var(--border-subtle);
+  min-width: 0;
+}
+.etf-col:last-child { border-right: 0; }
 
-/* 1. Card Header: Name + Peer Badge + Live Price */
-.card-top {
+/* Zone 1: Identity & Live Quote (Aligned horizontally across all 3 columns) */
+.z-head {
+  padding: 18px 20px 10px;
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 8px;
+  gap: 10px;
 }
-.card-titles { min-width: 0; }
-.etf-name-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
+.z-ident { min-width: 0; }
 .etf-name {
-  font-size: 14px;
-  font-weight: 700;
+  display: block;
+  font-size: 15px;
+  font-weight: 680;
   color: var(--ink-1);
-  line-height: 1.25;
+  line-height: 1.3;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.etf-meta-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: 2px;
-}
 .etf-code {
-  font-size: 11.5px;
-  font-weight: 500;
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 450;
   color: var(--ink-3);
   font-variant-numeric: tabular-nums;
 }
-.rel-tag {
-  font-size: 10.5px;
-  font-weight: 600;
-  padding: 1px 6px;
-  border-radius: 4px;
-  background: var(--canvas);
-  color: var(--ink-2);
-}
-.rel-tag.strong { background: var(--accent-soft); color: var(--accent); }
-.rel-tag.weak { background: #f1f5f9; color: var(--ink-3); }
-
-.card-quote {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  line-height: 1.2;
+.z-quote {
+  text-align: right;
   font-variant-numeric: tabular-nums;
+  line-height: 1.25;
   white-space: nowrap;
 }
-.quote-px { font-size: 17px; font-weight: 700; color: var(--ink-1); letter-spacing: -0.02em; }
-.quote-chg { font-size: 12px; font-weight: 650; margin-top: 2px; }
+.quote-px {
+  display: block;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--ink-1);
+  letter-spacing: -0.02em;
+}
+.quote-chg {
+  display: block;
+  margin-top: 2px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
 
-/* 2. Decision Anchor: Semantic Stance Pill (only meaningful status icon!) + Hero Thesis */
-.decision-head {
-  margin-top: 11px;
+/* Zone 2: Shared-Scale Intraday Chart + Clean 3 KPIs (Aligned horizontally) */
+.z-chart {
+  padding: 2px 20px 16px;
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 12px;
 }
-.stance-badge {
-  align-self: flex-start;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 3px 9px;
-  border-radius: 999px;
-  font-size: 11.5px;
-  font-weight: 680;
-  white-space: nowrap;
-  border: 1px solid transparent;
+.chart-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
-.stance-badge svg { width: 12px; height: 12px; flex-shrink: 0; }
-.stance-badge.go { background: var(--dn-soft); color: var(--dn); border-color: var(--dn-border); }
-.stance-badge.wait { background: var(--warn-soft); color: var(--warn); border-color: var(--warn-border); }
-.stance-badge.stop { background: var(--up-soft); color: var(--up); border-color: var(--up-border); }
-
-.card-thesis {
-  margin: 0;
-  font-size: 15.5px;
-  font-weight: 700;
-  line-height: 1.42;
-  color: var(--ink-1);
-  letter-spacing: -0.012em;
-  min-height: 44px;
-}
-
-/* 3. Interactive Intraday SVG Chart (Price + VWAP + Prev Close + Volume Bars) */
-.chart-block {
-  margin-top: 10px;
-  padding: 8px 0 4px;
-  border-top: 1px solid var(--border-subtle);
-}
-.chart-bar {
+.chart-meta {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
   font-size: 11px;
   color: var(--ink-3);
   font-variant-numeric: tabular-nums;
-  margin-bottom: 4px;
   min-height: 16px;
 }
 .chart-legend {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
 }
-.lg-dot {
+.lg-item {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: 4px;
 }
-.lg-line {
+.lg-dash {
   display: inline-block;
-  width: 10px;
+  width: 9px;
   height: 2px;
-  border-radius: 2px;
+  border-radius: 1px;
 }
-.lg-line.px-up { background: var(--up); }
-.lg-line.px-dn { background: var(--dn); }
-.lg-line.vwap { background: #d97706; }
-.chart-readout {
+.lg-dash.up { background: var(--up); }
+.lg-dash.dn { background: var(--dn); }
+.lg-dash.vwap { background: #d97706; }
+.chart-hover {
   color: var(--ink-2);
   font-weight: 500;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.chart-svg-wrap {
-  position: relative;
+.svg-box {
   width: 100%;
-  height: 120px;
+  height: 142px;
 }
 .chart-svg {
   display: block;
@@ -420,66 +370,68 @@ h1 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
   cursor: crosshair;
   overflow: visible;
 }
-.chart-axis {
-  display: flex;
-  justify-content: space-between;
-  font-size: 10px;
-  color: var(--ink-3);
-  font-variant-numeric: tabular-nums;
-  margin-top: 2px;
-}
 .chart-empty {
-  height: 120px;
+  height: 142px;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 12px;
   color: var(--ink-3);
-  background: var(--surface-hover);
-  border-radius: 8px;
 }
-
-/* 4. Promoted 3-Column Key Metrics (Clear Decision Evidence, High Readability) */
-.kpi-strip {
-  margin-top: 8px;
-  padding: 9px 0;
-  border-top: 1px solid var(--border-subtle);
-  border-bottom: 1px solid var(--border-subtle);
+.kpi-row {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
+  gap: 10px;
+  padding-top: 4px;
   font-variant-numeric: tabular-nums;
 }
-.kpi-cell {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.kpi-k {
-  font-size: 10.5px;
-  font-weight: 550;
-  color: var(--ink-3);
-}
-.kpi-v {
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--ink-1);
-  line-height: 1.2;
-}
+.kpi-item { display: flex; flex-direction: column; gap: 3px; }
+.kpi-k { font-size: 11px; font-weight: 480; color: var(--ink-3); }
+.kpi-v { font-size: 14.5px; font-weight: 660; color: var(--ink-1); line-height: 1.2; }
 .kpi-v.hot { color: var(--warn); }
-.kpi-sub {
-  font-size: 10.5px;
-  font-weight: 500;
-  color: var(--ink-3);
-}
 
-/* 5. Clean Typographic 3-Line Reasoning (Zero repetitive icons!) */
-.reason-list {
-  margin-top: 10px;
+/* Zone 3: AI Stance (Lightweight Text!) + Single-Line Thesis + 3 Clean Reasons */
+.z-ai {
+  padding: 16px 20px;
+  border-top: 1px solid var(--border-subtle);
   display: flex;
   flex-direction: column;
-  gap: 7px;
-  flex: 1 1 auto;
+  gap: 10px;
+}
+.stance-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+}
+.stance-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.stance-line.go { color: var(--dn); }
+.stance-line.go .stance-dot { background: var(--dn); }
+.stance-line.wait { color: var(--warn); }
+.stance-line.wait .stance-dot { background: #d97706; }
+.stance-line.stop { color: var(--up); }
+.stance-line.stop .stance-dot { background: var(--up); }
+
+.ai-thesis {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 650;
+  line-height: 1.45;
+  color: var(--ink-1);
+  letter-spacing: -0.01em;
+}
+.reason-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 2px;
 }
 .r-row {
   display: grid;
@@ -487,40 +439,31 @@ h1 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
   gap: 8px;
   align-items: baseline;
 }
-.r-k {
+.r-k { font-size: 11.5px; font-weight: 550; color: var(--ink-3); }
+.r-v { font-size: 12.5px; font-weight: 400; line-height: 1.5; color: var(--ink-2); }
+
+/* Zone 4: Clean Trigger Condition (No blue box, no gray box — pure order!) */
+.z-trigger {
+  padding: 13px 20px 18px;
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.trig-k {
   font-size: 11px;
-  font-weight: 650;
+  font-weight: 560;
   color: var(--ink-3);
 }
-.r-v {
-  font-size: 12.5px;
-  font-weight: 420;
-  line-height: 1.46;
-  color: var(--ink-2);
-}
-
-/* 6. Tight Action Condition Strip (No huge hollow gap!) */
-.trigger-box {
-  margin-top: 10px;
-  padding: 8px 10px;
-  border-radius: 8px;
-  background: var(--surface-hover);
-  border-left: 2.5px solid var(--accent);
-  font-size: 12.2px;
-  line-height: 1.46;
+.trig-v {
+  font-size: 12.8px;
+  font-weight: 500;
+  line-height: 1.5;
   color: var(--ink-1);
-  font-weight: 520;
-}
-.trigger-k {
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--accent);
-  margin-right: 6px;
 }
 
-/* Right Recessed Aside */
-.aside-sec { display: flex; flex-direction: column; min-height: 0; }
-.aside-sec.grow { flex: 1 1 auto; }
+/* Right Recessed Aside (Ultra-Calm Secondary Context) */
+.aside-sec { display: flex; flex-direction: column; }
 .aside-head {
   display: flex;
   align-items: center;
@@ -530,15 +473,15 @@ h1 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
 .aside-title {
   margin: 0;
   font-size: 11.5px;
-  font-weight: 680;
+  font-weight: 620;
   color: var(--ink-3);
-  letter-spacing: 0.04em;
+  letter-spacing: 0.03em;
 }
 .ov-matrix {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 4px 14px;
-  padding-bottom: 13px;
+  padding-bottom: 14px;
   border-bottom: 1px solid var(--border);
 }
 .ov-line {
@@ -550,14 +493,9 @@ h1 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
   padding: 2px 0;
 }
 .ov-n { color: var(--ink-2); }
-.ov-v { font-weight: 560; }
+.ov-v { font-weight: 520; }
 
-.cat-list {
-  flex: 1 1 auto;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-}
+.cat-list { display: flex; flex-direction: column; }
 .cat-item { border-bottom: 1px solid var(--border-subtle); }
 .cat-item:last-child { border-bottom: 0; }
 .cat-item summary { list-style: none; padding: 9px 0; cursor: pointer; }
@@ -568,19 +506,18 @@ h1 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
   gap: 6px;
   font-size: 11px;
   color: var(--ink-3);
-  margin-bottom: 3px;
+  margin-bottom: 2px;
 }
 .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--ink-3); flex-shrink: 0; }
 .dot.high { background: var(--up); }
 .dot.mid { background: #d97706; }
 .cat-time { margin-left: auto; font-variant-numeric: tabular-nums; }
-.cat-title { font-size: 12.5px; font-weight: 450; color: var(--ink-2); line-height: 1.46; }
-.cat-item[open] .cat-title { color: var(--ink-1); font-weight: 560; }
+.cat-title { font-size: 12.2px; font-weight: 420; color: var(--ink-2); line-height: 1.48; }
+.cat-item[open] .cat-title { color: var(--ink-1); font-weight: 550; }
 .cat-detail { padding: 0 0 10px; font-size: 12px; line-height: 1.6; color: var(--ink-2); white-space: pre-wrap; }
 .cat-inv { margin-top: 6px; color: var(--warn); font-size: 11.5px; }
 
 .aside-foot {
-  flex: 0 0 auto;
   padding-top: 10px;
   border-top: 1px solid var(--border);
   font-size: 11px;
@@ -611,7 +548,7 @@ h1 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
 .badge.blue { background: var(--accent-soft); color: var(--accent); }
 
 /* Tab 2 & Tab 3 */
-.scroll-page { height: 100%; overflow-y: auto; padding: 18px 24px 44px; }
+.scroll-page { padding: 18px 24px 44px; }
 .sheet {
   max-width: 1140px;
   margin: 0 auto 16px;
@@ -619,7 +556,7 @@ h1 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
   border: 1px solid var(--border);
   border-radius: 14px;
   padding: 16px 20px;
-  box-shadow: var(--shadow-card);
+  box-shadow: var(--shadow-board);
 }
 .sec-head {
   display: flex;
@@ -680,14 +617,12 @@ th { font-size: 11.5px; font-weight: 600; color: var(--ink-3); border-bottom: 1p
 }
 .toast-bar[hidden] { display: none; }
 
-@media (min-width: 1140px) and (min-height: 700px) {
-  body { height: 100dvh; overflow: hidden; }
-}
-@media (max-width: 1139px) {
-  .cockpit { grid-template-columns: 1fr; height: auto; padding: 14px; gap: 16px; }
-  .cockpit-aside { border-left: 0; border-top: 1px solid var(--border); padding: 14px 0 0; overflow: visible; }
-  .etf-stream { grid-template-columns: 1fr; }
-  .card-thesis { min-height: 0; }
+@media (max-width: 1120px) {
+  .cockpit { grid-template-columns: 1fr; padding: 14px; gap: 18px; }
+  .cockpit-aside { border-left: 0; border-top: 1px solid var(--border); padding: 14px 0 0; }
+  .etf-board { grid-template-columns: 1fr; }
+  .etf-col { grid-row: auto; grid-template-rows: auto; border-right: 0; border-bottom: 1px solid var(--border); }
+  .etf-col:last-child { border-bottom: 0; }
   .tone-sentence { white-space: normal; }
   .peer-bar { display: none; }
   .topbar-inner { padding: 9px 14px; }
@@ -699,12 +634,6 @@ DASHBOARD_JS = """(() => {
   const BASE = document.documentElement.dataset.base || '';
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const fmtPct = v => v == null ? '<span class="muted">—</span>' : `<span class="${Number(v) >= 0 ? 'up' : 'dn'}">${Number(v) >= 0 ? '+' : ''}${Number(v).toFixed(2)}%</span>`;
-
-  const STATUS_ICONS = {
-    go: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
-    wait: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
-    stop: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/></svg>',
-  };
 
   let state = { ov: null, bt: null, tab: 'overview', onlyImportant: true, briefOpen: false };
   let toastTimer = null;
@@ -766,126 +695,136 @@ DASHBOARD_JS = """(() => {
     }
   }
 
-  function buildIntradayChartHtml(code, series) {
+  // Compute one shared percentage Y-axis range across all 3 ETFs so relative drops/rallies compare visually!
+  function computeSharedPctRange(intradayMap) {
+    let minPct = 0, maxPct = 0;
+    for (const series of Object.values(intradayMap || {})) {
+      const pts = series && Array.isArray(series.points) ? series.points : [];
+      const prev = Number(series && series.prev_close) || 0;
+      if (!pts.length || prev <= 0) continue;
+      for (const pt of pts) {
+        const p1 = (pt[1] / prev - 1) * 100;
+        const p2 = (pt[2] / prev - 1) * 100;
+        if (p1 < minPct) minPct = p1;
+        if (p1 > maxPct) maxPct = p1;
+        if (p2 < minPct) minPct = p2;
+        if (p2 > maxPct) maxPct = p2;
+      }
+    }
+    const span = Math.max(maxPct - minPct, 1.6);
+    const pad = span * 0.12;
+    return { minPct: minPct - pad, maxPct: maxPct + pad };
+  }
+
+  function buildIntradayChartHtml(code, series, sharedRange) {
     const pts = series && Array.isArray(series.points) ? series.points : [];
-    if (pts.length < 2) {
+    const prevClose = Number(series && series.prev_close) || 0;
+    if (pts.length < 2 || prevClose <= 0) {
       return '<div class="chart-empty">暂无当日分时走势</div>';
     }
-    const W = 320, H = 120;
-    const priceTop = 8, priceBot = 86, volTop = 94, volBot = 118;
-    const prevClose = Number(series.prev_close) || pts[0][1];
+    const W = 320, H = 142;
+    const plotRight = 286;
+    const priceTop = 10, priceBot = 98, volTop = 108, volBot = 138;
     const lastPt = pts[pts.length - 1];
     const isUp = lastPt[1] >= prevClose;
     const strokeHex = isUp ? '#dc2626' : '#059669';
     const gradId = 'g_' + code;
 
-    let minP = prevClose, maxP = prevClose, maxVol = 1;
+    const minPct = sharedRange.minPct;
+    const maxPct = sharedRange.maxPct;
+    const spanPct = Math.max(maxPct - minPct, 0.5);
+
+    let maxVol = 1;
     for (const pt of pts) {
-      if (pt[1] < minP) minP = pt[1];
-      if (pt[1] > maxP) maxP = pt[1];
-      if (pt[2] < minP) minP = pt[2];
-      if (pt[2] > maxP) maxP = pt[2];
       if (pt[3] > maxVol) maxVol = pt[3];
     }
-    const padP = Math.max((maxP - minP) * 0.14, prevClose * 0.004);
-    minP -= padP;
-    maxP += padP;
-    const spanP = Math.max(maxP - minP, 1e-6);
 
-    // Map across full 241-minute trading day so morning session occupies natural left half
     const totalSlots = Math.max(240, pts.length - 1);
-    const xAt = i => (i / totalSlots) * W;
-    const yAt = p => priceTop + ((maxP - p) / spanP) * (priceBot - priceTop);
+    const xAt = i => (i / totalSlots) * plotRight;
+    const pctOf = px => (px / prevClose - 1) * 100;
+    const yAtPct = pct => priceTop + ((maxPct - pct) / spanPct) * (priceBot - priceTop);
 
-    const priceCoords = pts.map((pt, i) => `${xAt(i).toFixed(1)},${yAt(pt[1]).toFixed(1)}`);
-    const vwapCoords = pts.map((pt, i) => `${xAt(i).toFixed(1)},${yAt(pt[2]).toFixed(1)}`);
+    const priceCoords = pts.map((pt, i) => `${xAt(i).toFixed(1)},${yAtPct(pctOf(pt[1])).toFixed(1)}`);
+    const vwapCoords = pts.map((pt, i) => `${xAt(i).toFixed(1)},${yAtPct(pctOf(pt[2])).toFixed(1)}`);
     const lastX = xAt(pts.length - 1);
-    const lastY = yAt(lastPt[1]);
-    const prevY = yAt(prevClose);
+    const lastY = yAtPct(pctOf(lastPt[1]));
+    const zeroY = yAtPct(0);
     const areaD = `M ${priceCoords[0]} L ${priceCoords.join(' L ')} L ${lastX.toFixed(1)},${priceBot} L 0,${priceBot} Z`;
 
-    // Sample volume bars (~60 crisp bars max)
-    const step = Math.max(1, Math.ceil(pts.length / 64));
-    const barW = Math.max(1.6, Math.min(3.4, (W / totalSlots) * step * 0.72));
+    const step = Math.max(1, Math.ceil(pts.length / 58));
+    const barW = Math.max(1.8, Math.min(3.6, (plotRight / totalSlots) * step * 0.72));
     const bars = [];
     for (let i = 0; i < pts.length; i += step) {
-      let vSum = 0;
-      for (let j = i; j < Math.min(pts.length, i + step); j++) vSum += pts[j][3];
-      const vAvg = vSum / Math.min(step, pts.length - i);
-      const bh = Math.max(1.5, (vAvg / maxVol) * (volBot - volTop));
+      let vMax = 0;
+      for (let j = i; j < Math.min(pts.length, i + step); j++) {
+        if (pts[j][3] > vMax) vMax = pts[j][3];
+      }
+      const bh = Math.max(1.8, (vMax / maxVol) * (volBot - volTop));
       const prevPx = i > 0 ? pts[i - 1][1] : prevClose;
-      const barColor = pts[i][1] >= prevPx ? 'rgba(220,38,38,0.30)' : 'rgba(5,150,105,0.30)';
+      const barColor = pts[i][1] >= prevPx ? 'rgba(220,38,38,0.44)' : 'rgba(5,150,105,0.44)';
       bars.push(`<rect x="${xAt(i).toFixed(1)}" y="${(volBot - bh).toFixed(1)}" width="${barW.toFixed(1)}" height="${bh.toFixed(1)}" rx="0.8" fill="${barColor}"/>`);
     }
 
-    const highPct = prevClose > 0 ? ((maxP - padP) / prevClose - 1) * 100 : 0;
-    const lowPct = prevClose > 0 ? ((minP + padP) / prevClose - 1) * 100 : 0;
+    const midPct = (maxPct + minPct) / 2;
+    const fmtTick = p => `${p > 0.05 ? '+' : ''}${p.toFixed(1)}%`;
 
-    return `<div class="chart-bar">
+    return `<div class="chart-wrap">
+      <div class="chart-meta">
         <span class="chart-legend">
-          <span class="lg-dot"><i class="lg-line ${isUp ? 'px-up' : 'px-dn'}"></i>现价</span>
-          <span class="lg-dot"><i class="lg-line vwap"></i>均价</span>
+          <span class="lg-item"><i class="lg-dash ${isUp ? 'up' : 'dn'}"></i>现价</span>
+          <span class="lg-item"><i class="lg-dash vwap"></i>均价</span>
         </span>
-        <span class="chart-readout" data-readout="${esc(code)}">高 ${highPct >= 0 ? '+' : ''}${highPct.toFixed(1)}% · 低 ${lowPct >= 0 ? '+' : ''}${lowPct.toFixed(1)}%</span>
+        <span class="chart-hover" data-readout="${esc(code)}">同刻度分时 · 09:30–15:00</span>
       </div>
-      <div class="chart-svg-wrap">
+      <div class="svg-box">
         <svg class="chart-svg" data-chart-code="${esc(code)}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-label="分时走势图">
           <defs>
             <linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="${strokeHex}" stop-opacity="0.14"/>
-              <stop offset="100%" stop-color="${strokeHex}" stop-opacity="0.01"/>
+              <stop offset="0%" stop-color="${strokeHex}" stop-opacity="0.11"/>
+              <stop offset="100%" stop-color="${strokeHex}" stop-opacity="0.00"/>
             </linearGradient>
           </defs>
-          <line x1="0" y1="${prevY.toFixed(1)}" x2="${W}" y2="${prevY.toFixed(1)}" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="3 3"/>
+          <line x1="0" y1="${zeroY.toFixed(1)}" x2="${plotRight}" y2="${zeroY.toFixed(1)}" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="2.5 2.5"/>
           <path d="${areaD}" fill="url(#${gradId})"/>
-          <polyline points="${vwapCoords.join(' ')}" fill="none" stroke="#d97706" stroke-width="1.25" stroke-dasharray="3 2.5" opacity="0.9"/>
-          <polyline points="${priceCoords.join(' ')}" fill="none" stroke="${strokeHex}" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round"/>
-          <circle cx="${lastX.toFixed(1)}" cy="${lastY.toFixed(1)}" r="3.2" fill="${strokeHex}" stroke="#ffffff" stroke-width="1.5"/>
+          <polyline points="${vwapCoords.join(' ')}" fill="none" stroke="#d97706" stroke-width="1.2" stroke-dasharray="3 2.5" opacity="0.85"/>
+          <polyline points="${priceCoords.join(' ')}" fill="none" stroke="${strokeHex}" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"/>
+          <circle cx="${lastX.toFixed(1)}" cy="${lastY.toFixed(1)}" r="2.8" fill="${strokeHex}" stroke="#ffffff" stroke-width="1.4"/>
           <g>${bars.join('')}</g>
+          <text x="${W}" y="${priceTop + 4}" text-anchor="end" font-size="9.5" fill="#94a3b8">${fmtTick(maxPct)}</text>
+          <text x="${W}" y="${((priceTop + priceBot) / 2 + 3).toFixed(1)}" text-anchor="end" font-size="9.5" fill="#94a3b8">${fmtTick(midPct)}</text>
+          <text x="${W}" y="${priceBot}" text-anchor="end" font-size="9.5" fill="#94a3b8">${fmtTick(minPct)}</text>
           <line class="hover-line" x1="0" y1="0" x2="0" y2="${H}" stroke="#94a3b8" stroke-width="1" stroke-dasharray="2 2" visibility="hidden"/>
-          <circle class="hover-dot" cx="0" cy="0" r="3.5" fill="${strokeHex}" stroke="#ffffff" stroke-width="1.5" visibility="hidden"/>
+          <circle class="hover-dot" cx="0" cy="0" r="3.2" fill="${strokeHex}" stroke="#ffffff" stroke-width="1.4" visibility="hidden"/>
         </svg>
       </div>
-      <div class="chart-axis">
-        <span>09:30</span>
-        <span>11:30 / 13:00</span>
-        <span>15:00</span>
-      </div>`;
+    </div>`;
   }
 
-  function wireChartHover(intradayMap) {
+  function wireChartHover(intradayMap, sharedRange) {
+    const spanPct = Math.max(sharedRange.maxPct - sharedRange.minPct, 0.5);
     for (const svg of document.querySelectorAll('.chart-svg[data-chart-code]')) {
       const code = svg.dataset.chartCode;
       const series = intradayMap && intradayMap[code];
       const pts = series && Array.isArray(series.points) ? series.points : [];
-      if (pts.length < 2) continue;
-      const prevClose = Number(series.prev_close) || pts[0][1];
+      const prevClose = Number(series && series.prev_close) || 0;
+      if (pts.length < 2 || prevClose <= 0) continue;
       const readout = document.querySelector(`[data-readout="${code}"]`);
       const defaultReadout = readout ? readout.textContent : '';
       const hLine = svg.querySelector('.hover-line');
       const hDot = svg.querySelector('.hover-dot');
-
-      let minP = prevClose, maxP = prevClose;
-      for (const pt of pts) {
-        if (pt[1] < minP) minP = pt[1];
-        if (pt[1] > maxP) maxP = pt[1];
-        if (pt[2] < minP) minP = pt[2];
-        if (pt[2] > maxP) maxP = pt[2];
-      }
-      const padP = Math.max((maxP - minP) * 0.14, prevClose * 0.004);
-      minP -= padP;
-      maxP += padP;
-      const spanP = Math.max(maxP - minP, 1e-6);
       const totalSlots = Math.max(240, pts.length - 1);
+      const plotRight = 286;
 
       svg.addEventListener('pointermove', e => {
         const rect = svg.getBoundingClientRect();
         if (!rect.width) return;
-        const frac = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+        const svgX = ((e.clientX - rect.left) / rect.width) * 320;
+        const frac = Math.max(0, Math.min(1, svgX / plotRight));
         const idx = Math.max(0, Math.min(pts.length - 1, Math.round(frac * totalSlots)));
         const pt = pts[idx];
-        const x = (idx / totalSlots) * 320;
-        const y = 8 + ((maxP - pt[1]) / spanP) * (86 - 8);
+        const x = (idx / totalSlots) * plotRight;
+        const pct = (pt[1] / prevClose - 1) * 100;
+        const y = 10 + ((sharedRange.maxPct - pct) / spanPct) * (98 - 10);
         if (hLine) {
           hLine.setAttribute('x1', x.toFixed(1));
           hLine.setAttribute('x2', x.toFixed(1));
@@ -897,8 +836,7 @@ DASHBOARD_JS = """(() => {
           hDot.setAttribute('visibility', 'visible');
         }
         if (readout) {
-          const chg = prevClose > 0 ? ((pt[1] / prevClose - 1) * 100) : 0;
-          readout.textContent = `${pt[0]} · 价 ${pt[1].toFixed(3)} (${chg >= 0 ? '+' : ''}${chg.toFixed(2)}%) · 均 ${pt[2].toFixed(3)}`;
+          readout.textContent = `${pt[0]} · ${pt[1].toFixed(3)} (${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%) · 均 ${pt[2].toFixed(3)}`;
         }
       });
       svg.addEventListener('pointerleave', () => {
@@ -914,13 +852,13 @@ DASHBOARD_JS = """(() => {
     const crowded = Boolean(p.crowded);
     const low = Number(p.percentile_120d) <= 30;
     return {
-      stance: verdict === '走通' ? '剧本走通' : (crowded ? '高位回避追高' : (low ? '等企稳低吸' : '观望等待')),
+      stance: verdict === '走通' ? '剧本走通' : (crowded ? '警惕追高' : (low ? '等待企稳' : '观望等待')),
       stance_tone: verdict === '走通' ? 'go' : (crowded ? 'stop' : 'wait'),
-      one_liner: crowded ? '短期涨幅偏大，谨防盘中兑现回撤。' : (low ? '已处低位区间，等待资金放量承接信号。' : '多空拉锯，缺乏明确催化，暂不动手。'),
-      reason_news: '点击右上角「更新判断」结合最新快讯合成结论。',
-      reason_odds: crowded ? '短期涨多位置偏拥挤，追高性价比差。' : (low ? '回调较深处于低位，向下赔率可控。' : '处于近半年中位区间。'),
-      reason_tape: verdict === '走通' ? '放量站稳均价线上方，资金承接积极。' : '压在均价下方偏弱震荡，暂无接力。',
-      next_trigger: '等放量重新站稳分时均价上方再考虑。',
+      one_liner: crowded ? '短期涨幅偏大，警惕盘中兑现' : (low ? '位置偏低，等待资金回流企稳' : '多空拉锯，暂未形成有效趋势'),
+      reason_news: '点击右上角更新判断获取最新催化。',
+      reason_odds: crowded ? '短期涨多偏拥挤，追高性价比差。' : (low ? '处于近期低位，反弹赔率尚可。' : '处于中位区间，位置优势一般。'),
+      reason_tape: verdict === '走通' ? '放量站稳均价上方，承接明确。' : '持续弱于均价，资金承接不足。',
+      next_trigger: '站回均价并放量企稳再看，走弱则放弃。',
     };
   }
 
@@ -961,11 +899,11 @@ DASHBOARD_JS = """(() => {
       judgmentByEtf.set(j.etf_code, j);
     }
 
-    // 1. Tone + Horizontal Peer Comparison Bar
+    // 1. Quiet Level-0 Header Strip
     const latestBrief = (ov.briefs || [])[0];
     const firstJ = (ov.judgments || [])[0];
     const toneText = (firstJ && firstJ.market_tone)
-      || (latestBrief ? (latestBrief.body_md || '').split('\\n')[0].slice(0, 72) : '点击右上角「更新判断」合成今日结论。');
+      || (latestBrief ? (latestBrief.body_md || '').split('\\n')[0].slice(0, 60) : '点击右上角更新判断合成今日结论。');
     document.getElementById('tone-tag').textContent = ov.market.session || '观察中';
     document.getElementById('tone-sentence').textContent = toneText;
 
@@ -991,79 +929,64 @@ DASHBOARD_JS = """(() => {
       briefPop.hidden = true;
     }
 
-    // 2. 3 Elevated Vertical ETF Decision Cards with Live Intraday Charts + Promoted KPIs
+    // 2. Unified 3-Column Horizontal-Aligned Comparison Board (4 Clean Zones, Shared Y-Axis Scale!)
     const intradayMap = ov.market.intraday_series || {};
-    document.getElementById('etf-stream').innerHTML = (ov.market.etf_positions || []).map(p => {
+    const sharedRange = computeSharedPctRange(intradayMap);
+    document.getElementById('etf-board').innerHTML = (ov.market.etf_positions || []).map(p => {
       const chk = latestCheckByEtf.get(p.code);
       const j = judgmentByEtf.get(p.code) || buildFallbackJudgment(p, chk);
       const cls = toneClass(j.stance_tone);
-      const stanceIco = STATUS_ICONS[cls] || STATUS_ICONS.wait;
       const vwapDiff = p.live_vwap_diff_pct != null ? p.live_vwap_diff_pct : (chk ? chk.vwap_diff_pct : null);
       const volRatio = p.live_vol_ratio != null ? p.live_vol_ratio : (chk ? chk.vol_ratio : null);
-      const posHint = p.crowded ? '高位拥挤' : (Number(p.percentile_120d) <= 30 ? `低位 ${p.percentile_120d}%` : `分位 ${p.percentile_120d}%`);
-      const volHint = volRatio != null ? (volRatio >= 1.5 ? '显著放量' : (volRatio >= 1.15 ? '温和放量' : '量能偏平')) : '—';
-      const vwapHint = vwapDiff != null ? (vwapDiff >= 0 ? '站上均价' : '均价下方') : '—';
-      const relBadge = p.day_rank === 1
-        ? '<span class="rel-tag strong">今日偏强</span>'
-        : p.day_rank === 3
-          ? '<span class="rel-tag weak">今日偏弱</span>'
-          : '';
 
-      return `<article class="etf-card tone-${cls}">
-        <div class="card-top">
-          <div class="card-titles">
-            <div class="etf-name-row">
-              <span class="etf-name">${esc(p.name)}</span>
-            </div>
-            <div class="etf-meta-row">
-              <span class="etf-code">${esc(p.code)}</span>
-              ${relBadge}
-            </div>
+      return `<article class="etf-col">
+        <div class="z-head">
+          <div class="z-ident">
+            <span class="etf-name">${esc(p.name)}</span>
+            <span class="etf-code">${esc(p.code)}</span>
           </div>
-          <div class="card-quote">
+          <div class="z-quote">
             <span class="quote-px">${esc(Number(p.price).toFixed(3))}</span>
             <span class="quote-chg">${fmtPct(p.chg_pct)}</span>
           </div>
         </div>
 
-        <div class="decision-head">
-          <span class="stance-badge ${cls}">${stanceIco}${esc(j.stance)}</span>
-          <p class="card-thesis">${esc(j.one_liner)}</p>
-        </div>
-
-        <div class="chart-block">
-          ${buildIntradayChartHtml(p.code, intradayMap[p.code])}
-        </div>
-
-        <div class="kpi-strip">
-          <div class="kpi-cell">
-            <span class="kpi-k">10日表现</span>
-            <span class="kpi-v">${fmtPct(p.ret_10d_pct)}</span>
-            <span class="kpi-sub">${esc(posHint)}</span>
-          </div>
-          <div class="kpi-cell">
-            <span class="kpi-k">均价偏离</span>
-            <span class="kpi-v">${fmtPct(vwapDiff)}</span>
-            <span class="kpi-sub">${esc(vwapHint)}</span>
-          </div>
-          <div class="kpi-cell">
-            <span class="kpi-k">实时量比</span>
-            <span class="kpi-v ${volRatio != null && volRatio >= 1.5 ? 'hot' : ''}">${volRatio != null ? esc(Number(volRatio).toFixed(2)) + 'x' : '—'}</span>
-            <span class="kpi-sub">${esc(volHint)}</span>
+        <div class="z-chart">
+          ${buildIntradayChartHtml(p.code, intradayMap[p.code], sharedRange)}
+          <div class="kpi-row">
+            <div class="kpi-item">
+              <span class="kpi-k">10日表现</span>
+              <span class="kpi-v">${fmtPct(p.ret_10d_pct)}</span>
+            </div>
+            <div class="kpi-item">
+              <span class="kpi-k">均价偏离</span>
+              <span class="kpi-v">${fmtPct(vwapDiff)}</span>
+            </div>
+            <div class="kpi-item">
+              <span class="kpi-k">实时量比</span>
+              <span class="kpi-v ${volRatio != null && volRatio >= 1.5 ? 'hot' : ''}">${volRatio != null ? esc(Number(volRatio).toFixed(2)) + '×' : '—'}</span>
+            </div>
           </div>
         </div>
 
-        <div class="reason-list">
-          <div class="r-row"><span class="r-k">消息</span><span class="r-v">${esc(j.reason_news)}</span></div>
-          <div class="r-row"><span class="r-k">赔率</span><span class="r-v">${esc(j.reason_odds)}</span></div>
-          <div class="r-row"><span class="r-k">盘面</span><span class="r-v">${esc(j.reason_tape)}</span></div>
+        <div class="z-ai">
+          <div class="stance-line ${cls}"><span class="stance-dot"></span><span>${esc(j.stance)}</span></div>
+          <p class="ai-thesis">${esc(j.one_liner)}</p>
+          <div class="reason-stack">
+            <div class="r-row"><span class="r-k">消息</span><span class="r-v">${esc(j.reason_news)}</span></div>
+            <div class="r-row"><span class="r-k">赔率</span><span class="r-v">${esc(j.reason_odds)}</span></div>
+            <div class="r-row"><span class="r-k">盘面</span><span class="r-v">${esc(j.reason_tape)}</span></div>
+          </div>
         </div>
 
-        <div class="trigger-box"><span class="trigger-k">下一步</span>${esc(j.next_trigger)}</div>
+        <div class="z-trigger">
+          <span class="trig-k">关注条件</span>
+          <span class="trig-v">${esc(j.next_trigger)}</span>
+        </div>
       </article>`;
     }).join('');
 
-    wireChartHover(intradayMap);
+    wireChartHover(intradayMap, sharedRange);
 
     // 3. Right Recessed Aside
     document.getElementById('ov-matrix').innerHTML = (ov.market.overseas_quotes || []).map(q =>
@@ -1120,7 +1043,7 @@ DASHBOARD_JS = """(() => {
         checks.slice(0, 15).map(c =>
           `<tr><td>${esc(c.trade_date)}</td><td>${esc(c.checkpoint)}</td><td><b>${esc(c.etf_code)}</b> ${esc(c.etf_name)}</td>` +
           `<td>${fmtPct(c.open_gap_pct)}</td><td>${fmtPct(c.cur_chg_pct)}</td><td>${fmtPct(c.vwap_diff_pct)}</td>` +
-          `<td>${c.vol_ratio != null ? esc(Number(c.vol_ratio).toFixed(2)) + 'x' : '—'}</td>` +
+          `<td>${c.vol_ratio != null ? esc(Number(c.vol_ratio).toFixed(2)) + '×' : '—'}</td>` +
           `<td><span class="badge ${toneClass(c.verdict)}">${esc(c.verdict)}</span></td>` +
           `<td class="wrap-col">${esc(c.reason)}</td></tr>`
         ).join('') + `</table>`
@@ -1265,7 +1188,9 @@ def render_dashboard_html(base: str = "") -> str:
           </div>
           <div class="brief-popover" id="brief-popover" hidden></div>
         </div>
-        <div class="etf-stream" id="etf-stream"></div>
+        <div class="board-surface">
+          <div class="etf-board" id="etf-board"></div>
+        </div>
       </div>
 
       <aside class="cockpit-aside">
@@ -1276,7 +1201,7 @@ def render_dashboard_html(base: str = "") -> str:
           <div class="ov-matrix" id="ov-matrix"></div>
         </section>
 
-        <section class="aside-sec grow">
+        <section class="aside-sec">
           <div class="aside-head">
             <h2 class="aside-title">精选催化</h2>
             <button type="button" class="text-link" id="goto-events">全部 →</button>
