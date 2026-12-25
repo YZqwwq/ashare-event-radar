@@ -69,7 +69,9 @@
     ],
     "noise_exclude_patterns": [
       "股票交易异常波动", "股东减持", "解除质押", "闲置募集资金", "理财产品",
-      "人事变动", "辞职", "聘任", "年度股东大会", "分红派息", "债券发行"
+      "人事变动", "辞职", "聘任", "年度股东大会", "分红派息", "债券发行",
+      "Agency Information Collection", "Office of Management and Budget", "Paperwork Reduction",
+      "Advisory Committee", "Recruitment of Members"
     ]
   },
   "intraday_thresholds": {

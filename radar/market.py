@@ -142,7 +142,11 @@ class MarketClient:
                 price = float(parts[1])
                 cum_vol = float(parts[2])
                 cum_amt = float(parts[3])
-                vwap = (cum_amt / cum_vol) if cum_vol > 0 else price
+                raw_vwap = (cum_amt / cum_vol) if cum_vol > 0 else price
+                # Tencent minute volume is typically reported in 100-share lots while amount is in RMB
+                if price > 0 and raw_vwap > price * 20:
+                    raw_vwap /= 100.0
+                vwap = raw_vwap
                 points.append(
                     {
                         "time": hhmm,

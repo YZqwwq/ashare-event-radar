@@ -37,6 +37,14 @@ class RadarUnitTests(unittest.TestCase):
         )
         self.assertEqual(noise_score, 0)
 
+        bis_paperwork, _, _, _ = score_news_item(
+            "[美国BIS官方] Agency Information Collection Activities; Submission to the Office of Management and Budget",
+            "routine OMB review",
+            "us_bis_official",
+            self.watchlist,
+        )
+        self.assertEqual(bis_paperwork, 0)
+
     def test_fingerprint_dedup(self) -> None:
         fp1 = normalize_fingerprint("【突发】美国升级芯片出口管制！", "eastmo")
         fp2 = normalize_fingerprint("突发 美国升级芯片出口管制", "eastmo")
