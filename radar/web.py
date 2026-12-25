@@ -236,33 +236,32 @@ h1 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
 }
 .brief-popover[hidden] { display: none; }
 
-/* Level 1 Focal Stage: 3 Elevated White Decision Cards (Border + Shadow = Clear Hierarchy!) */
+/* Level 1 Focal Stage: 3 Parallel Vertical ETF Decision Columns (Equal Peer Status, Zero Scroll!) */
 .etf-stream {
   flex: 1 1 auto;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
   min-height: 0;
 }
 .etf-card {
-  flex: 1 1 0;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 14px;
-  padding: 15px 20px 13px;
+  padding: 18px 18px 15px;
   box-shadow: var(--shadow-card);
   min-height: 0;
+  height: 100%;
 }
 
-/* Inside-Card Tier 1: Identity + Prominent Semantic Stance + Subtle Quote */
+/* Inside-Card Tier 1: Identity + Quote Header */
 .card-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px;
 }
 .card-ident {
   display: flex;
@@ -270,10 +269,15 @@ h1 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
   gap: 9px;
   min-width: 0;
 }
+.card-titles {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
 .etf-ico {
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
   background: var(--canvas);
   color: var(--ink-2);
   display: inline-flex;
@@ -284,22 +288,40 @@ h1 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
 .etf-ico svg { width: 15px; height: 15px; }
 .etf-name {
   font-size: 14px;
-  font-weight: 650;
+  font-weight: 660;
   color: var(--ink-1);
+  line-height: 1.25;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .etf-code {
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 500;
   color: var(--ink-3);
   font-variant-numeric: tabular-nums;
 }
 
+.card-quote {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1.25;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.card-quote b { font-size: 13.5px; font-weight: 620; color: var(--ink-2); }
+
+/* Inside-Card Tier 1.5: Prominent Stance Pill + Undeniable Hero Thesis */
+.stance-wrap {
+  margin-top: 16px;
+}
 .stance-badge {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 3px 10px;
+  padding: 4px 11px;
   border-radius: 999px;
   font-size: 12px;
   font-weight: 680;
@@ -311,90 +333,86 @@ h1 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
 .stance-badge.wait { background: var(--warn-soft); color: var(--warn); border-color: var(--warn-border); }
 .stance-badge.stop { background: var(--up-soft); color: var(--up); border-color: var(--up-border); }
 
-.card-quote {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  font-size: 12.5px;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.card-quote b { font-size: 13.5px; font-weight: 600; color: var(--ink-2); }
-
-/* Inside-Card Tier 1.5: Undeniable Hero Thesis */
 .card-thesis {
-  margin: 8px 0 10px;
-  font-size: 17.5px;
+  margin: 12px 0 16px;
+  font-size: 17px;
   font-weight: 700;
-  line-height: 1.38;
+  line-height: 1.46;
   color: var(--ink-1);
   letter-spacing: -0.015em;
+  min-height: 50px;
 }
 
-/* Inside-Card Tier 2: Icon-Separated 3-Pillar Reasoning (No nested boxes!) */
+/* Inside-Card Tier 2: Vertical Icon-Separated Reasoning Stack */
 .reason-row {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 18px;
-  padding: 8px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  padding: 15px 0;
   border-top: 1px solid var(--border-subtle);
   border-bottom: 1px solid var(--border-subtle);
 }
 .r-item {
   display: flex;
   align-items: flex-start;
-  gap: 7px;
+  gap: 9px;
   min-width: 0;
 }
 .r-ico {
   width: 14px;
   height: 14px;
-  margin-top: 2px;
+  margin-top: 3px;
   color: var(--ink-3);
   flex-shrink: 0;
 }
-.r-body { min-width: 0; }
+.r-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
 .r-k {
   font-size: 11px;
   font-weight: 650;
   color: var(--ink-3);
-  margin-right: 5px;
+  letter-spacing: 0.02em;
 }
 .r-v {
-  font-size: 12.5px;
+  font-size: 12.8px;
   font-weight: 400;
-  line-height: 1.48;
+  line-height: 1.52;
   color: var(--ink-2);
 }
 
-/* Inside-Card Tier 3 (Trigger) + Tier 4 (Whisper Telemetry) */
+/* Inside-Card Tier 3 (Trigger) + Tier 4 (Whisper Telemetry) Pinned Cleanly to Bottom */
 .card-foot {
-  margin-top: 8px;
+  margin-top: auto;
+  padding-top: 14px;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: 10px;
 }
 .trigger-line {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12.5px;
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  font-size: 12.8px;
   font-weight: 560;
+  line-height: 1.48;
   color: var(--ink-1);
 }
-.trigger-line svg { width: 14px; height: 14px; color: var(--accent); flex-shrink: 0; }
+.trigger-line svg { width: 14px; height: 14px; margin-top: 3px; color: var(--accent); flex-shrink: 0; }
 .micro-stats {
+  padding-top: 10px;
+  border-top: 1px solid var(--border-subtle);
   font-size: 11.5px;
   font-weight: 400;
   color: var(--ink-3);
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.micro-stats span + span::before {
-  content: " · ";
-  color: #cbd5e1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
 }
 
 /* Right Column: Recessed Secondary Context (Low Visual Density, Never Competes!) */
@@ -605,14 +623,15 @@ th { font-size: 11.5px; font-weight: 600; color: var(--ink-3); border-bottom: 1p
 }
 .toast-bar[hidden] { display: none; }
 
-@media (min-width: 980px) and (min-height: 680px) {
+@media (min-width: 1121px) and (min-height: 680px) {
   body { height: 100dvh; overflow: hidden; }
 }
-@media (max-width: 979px) {
+@media (max-width: 1120px) {
   .cockpit { grid-template-columns: 1fr; height: auto; padding: 14px; gap: 16px; }
   .cockpit-aside { border-left: 0; border-top: 1px solid var(--border); padding: 14px 0 0; overflow: visible; }
-  .reason-row { grid-template-columns: 1fr; gap: 8px; }
-  .micro-stats { white-space: normal; }
+  .etf-stream { grid-template-columns: 1fr; }
+  .etf-card { height: auto; }
+  .card-thesis { min-height: 0; }
   .tone-sentence { white-space: normal; }
   .topbar-inner { padding: 9px 14px; }
 }
@@ -790,21 +809,23 @@ DASHBOARD_JS = """(() => {
       const vwap = chk && chk.vwap_diff_pct != null ? `${chk.vwap_diff_pct >= 0 ? '+' : ''}${Number(chk.vwap_diff_pct).toFixed(1)}%` : '—';
       const vol = chk && chk.vol_ratio != null ? `${Number(chk.vol_ratio).toFixed(2)}x` : '—';
       return `<article class="etf-card">
-        <div>
-          <div class="card-top">
-            <div class="card-ident">
-              <span class="etf-ico" aria-hidden="true">${etfIco}</span>
+        <div class="card-top">
+          <div class="card-ident">
+            <span class="etf-ico" aria-hidden="true">${etfIco}</span>
+            <div class="card-titles">
               <span class="etf-name">${esc(p.name)}</span>
               <span class="etf-code">${esc(p.code)}</span>
-              <span class="stance-badge ${cls}">${stanceIco}${esc(j.stance)}</span>
-            </div>
-            <div class="card-quote">
-              <b>${esc(Number(p.price).toFixed(3))}</b>
-              <span>${fmtPct(p.chg_pct)}</span>
             </div>
           </div>
-          <div class="card-thesis">${esc(j.one_liner)}</div>
+          <div class="card-quote">
+            <b>${esc(Number(p.price).toFixed(3))}</b>
+            <span>${fmtPct(p.chg_pct)}</span>
+          </div>
         </div>
+        <div class="stance-wrap">
+          <span class="stance-badge ${cls}">${stanceIco}${esc(j.stance)}</span>
+        </div>
+        <div class="card-thesis">${esc(j.one_liner)}</div>
         <div class="reason-row">
           <div class="r-item">${ICONS.news}<div class="r-body"><span class="r-k">消息</span><span class="r-v">${esc(j.reason_news)}</span></div></div>
           <div class="r-item">${ICONS.odds}<div class="r-body"><span class="r-k">赔率</span><span class="r-v">${esc(j.reason_odds)}</span></div></div>
