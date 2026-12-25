@@ -75,7 +75,7 @@ class RadarEngine:
         self,
         include_official: bool = True,
         max_ai_items: int = 3,
-        min_rule_score: int = 5,
+        min_rule_score: int = 7,
     ) -> dict[str, Any]:
         with self._scan_lock:
             raw_items, source_errors = self.news.collect_all(include_official=include_official)
