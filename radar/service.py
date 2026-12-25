@@ -44,6 +44,7 @@ class RadarEngine:
             q = quotes.get(etf["symbol"])
             pos = self.market.compute_position_metrics(etf, q, crowded_10d_pct=crowded_10d)
             if include_intraday:
+                pos["overseas_refs"] = etf.get("overseas_refs", [])
                 try:
                     mdata = self.market.fetch_intraday_minutes(etf["symbol"])
                     pts = mdata.get("points") or []
