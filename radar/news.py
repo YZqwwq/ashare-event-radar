@@ -27,9 +27,9 @@ def current_session_tag(now: datetime | None = None) -> str:
 
 def normalize_fingerprint(title: str, source_group: str = "") -> str:
     cleaned = re.sub(r"[\s【】\[\]（）()《》“”\"'：:,，。！？!?.、·\-—]+", "", title or "").lower()
-    # Keep first 42 chars so minor trailing edits deduplicate cleanly
-    core = cleaned[:42] if cleaned else title.lower()
-    return hashlib.sha256(f"{source_group}:{core}".encode("utf-8")).hexdigest()[:24]
+    # Cross-source dedup on normalized title core so Eastmoney & Sina duplicates collapse cleanly
+    core = cleaned[:36] if cleaned else title.lower()
+    return hashlib.sha256(core.encode("utf-8")).hexdigest()[:24]
 
 
 def score_news_item(
