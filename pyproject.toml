@@ -1,0 +1,10 @@
+[build-system]
+requires = []
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ashare-event-radar"
+version = "0.1.0"
+description = "Lightweight 7x24 event-driven A-share ETF radar, domino deduction, historical playbook & intraday verification service"
+requires-python = ">=3.11"
+dependencies = []

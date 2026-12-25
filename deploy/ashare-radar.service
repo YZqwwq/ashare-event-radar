@@ -1,0 +1,19 @@
+[Unit]
+Description=A-Share Event-Driven ETF Radar (588170 / 159507 / 159050)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ubuntu
+WorkingDirectory=/srv/ashare-radar
+EnvironmentFile=-/etc/ashare-radar/radar.env
+Environment=RADAR_DATA_DIR=/srv/ashare-radar/data
+Environment=RADAR_WEB_HOST=127.0.0.1
+Environment=RADAR_WEB_PORT=8788
+ExecStart=/usr/bin/python3 -m radar.cli serve
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

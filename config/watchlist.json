@@ -1,0 +1,82 @@
+{
+  "etfs": [
+    {
+      "code": "588170",
+      "symbol": "sh588170",
+      "eastmoney_secid": "1.588170",
+      "proxy_symbol": "sh512480",
+      "proxy_name": "半导体ETF(历史3年代理)",
+      "name": "科创半导体ETF华夏",
+      "theme": "半导体设备与材料·国产替代",
+      "role": "核心主线：芯片出口管制、实体清单与光刻机/设备材料国产替代",
+      "overseas_refs": ["usSOXX", "usASML", "usTSM", "usNVDA"],
+      "keywords": [
+        "半导体", "芯片", "光刻机", "光刻胶", "晶圆", "代工", "蚀刻", "先进封装", "HBM",
+        "出口管制", "实体清单", "BIS", "阿斯麦", "ASML", "台积电", "中芯", "北方华创",
+        "国产替代", "大基金", "稀土", "镓", "锗", "锑", "反制", "关税", "301"
+      ]
+    },
+    {
+      "code": "159507",
+      "symbol": "sz159507",
+      "eastmoney_secid": "0.159507",
+      "proxy_symbol": "sz399389",
+      "proxy_name": "国证通信指数(历史3年代理)",
+      "name": "通信ETF广发",
+      "theme": "AI算力通信·光模块CPO",
+      "role": "算力映射：北美云厂资本开支、光模块/CPO出口关税、英伟达/博通链与国内算力招标",
+      "overseas_refs": ["usNVDA", "usAVGO", "usSOXX", "usTSM"],
+      "keywords": [
+        "光模块", "CPO", "算力", "通信", "数据中心", "AI服务器", "英伟达", "NVDA", "博通", "AVGO",
+        "资本开支", "Capex", "微软", "谷歌", "Meta", "亚马逊", "800G", "1.6T", "铜缆", "液冷",
+        "运营商", "中际旭创", "新易盛", "天孚", "关税", "出口管制", "对等关税"
+      ]
+    },
+    {
+      "code": "159050",
+      "symbol": "sz159050",
+      "eastmoney_secid": "0.159050",
+      "proxy_symbol": "sh562500",
+      "proxy_name": "机器人ETF(历史3年代理)",
+      "name": "机器人ETF广发",
+      "theme": "人形机器人·具身智能",
+      "role": "事件催化：人形机器人量产、特斯拉Optimus、宇树/国内具身智能政策与核心零部件",
+      "overseas_refs": ["usTSLA", "usNVDA"],
+      "keywords": [
+        "机器人", "人形机器人", "具身智能", "Optimus", "擎天柱", "特斯拉", "TSLA", "马斯克",
+        "宇树", "智元", "减速器", "丝杠", "灵巧手", "伺服", "传感器", "工业机器人", "AI硬件"
+      ]
+    }
+  ],
+  "overseas": [
+    { "symbol": "usNVDA", "name": "英伟达", "group": "AI算力" },
+    { "symbol": "usASML", "name": "阿斯麦", "group": "半导体设备" },
+    { "symbol": "usTSM", "name": "台积电", "group": "晶圆代工" },
+    { "symbol": "usAVGO", "name": "博通", "group": "AI通信芯片" },
+    { "symbol": "usSOXX", "name": "费城半导体ETF", "group": "半导体板块" },
+    { "symbol": "usTSLA", "name": "特斯拉", "group": "人形机器人" }
+  ],
+  "trigger_rules": {
+    "high_priority_keywords": [
+      "出口管制", "实体清单", "反制", "加征关税", "对等关税", "禁令", "制裁",
+      "商务部公告", "海关总署", "BIS", "光刻机", "HBM", "稀土管制", "镓", "锗", "锑",
+      "国家大基金", "英伟达", "阿斯麦", "台积电", "Optimus", "人形机器人", "具身智能",
+      "光模块", "CPO", "资本开支", "算力中心"
+    ],
+    "secondary_keywords": [
+      "半导体", "芯片", "晶圆", "国产替代", "先进制程", "先进封装", "算力", "AI芯片",
+      "博通", "通信设备", "机器人", "减速器", "丝杠", "灵巧手", "马斯克", "特斯拉"
+    ],
+    "noise_exclude_patterns": [
+      "股票交易异常波动", "股东减持", "解除质押", "闲置募集资金", "理财产品",
+      "人事变动", "辞职", "聘任", "年度股东大会", "分红派息", "债券发行"
+    ]
+  },
+  "intraday_thresholds": {
+    "high_open_chase_warn_pct": 2.5,
+    "high_open_abort_pct": 4.0,
+    "low_open_reversal_pct": -1.2,
+    "pre_event_10d_crowded_pct": 8.0,
+    "min_confirm_volume_ratio": 1.15
+  }
+}

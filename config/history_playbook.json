@@ -1,0 +1,146 @@
+[
+  {
+    "id": "2023-07-03-ga-ge-control",
+    "date": "2023-07-03",
+    "category": "countermeasure_metal",
+    "title": "商务部、海关总署宣布对镓、锗相关物项实施出口管制",
+    "stage": "正式落地",
+    "themes": ["588170"],
+    "note": "中方对关键半导体材料实施反制出口管制，国产替代与资源线情绪脉冲"
+  },
+  {
+    "id": "2023-10-17-us-bis-chip-update",
+    "date": "2023-10-17",
+    "category": "us_chip_control",
+    "title": "美国商务部 BIS 升级对华先进计算芯片与半导体设备出口管制",
+    "stage": "正式落地",
+    "themes": ["588170", "159507"],
+    "note": "收紧 A800/H800 及设备限制，短期冲击算力链，设备国产替代分化"
+  },
+  {
+    "id": "2023-11-02-miit-humanoid-guide",
+    "date": "2023-11-02",
+    "category": "robotics_catalyst",
+    "title": "工信部印发《人形机器人创新发展指导意见》",
+    "stage": "正式落地",
+    "themes": ["159050"],
+    "note": "顶层政策明确2025/2027量产路线图，机器人板块波段启动"
+  },
+  {
+    "id": "2024-02-22-nvda-blowout-fy24q4",
+    "date": "2024-02-22",
+    "category": "ai_capex_beat",
+    "title": "英伟达财报大幅超预期，北美AI算力与光模块需求验证",
+    "stage": "正式落地",
+    "themes": ["159507", "588170"],
+    "note": "海外算力核心业绩超预期，A股光模块通信链直接映射"
+  },
+  {
+    "id": "2024-05-27-big-fund-phase3",
+    "date": "2024-05-27",
+    "category": "domestic_semicon_support",
+    "title": "国家集成电路产业投资基金三期成立，注册资本3440亿元",
+    "stage": "正式落地",
+    "themes": ["588170"],
+    "note": "国产半导体设备材料迎来明确资金预期，警惕高开后短期兑现"
+  },
+  {
+    "id": "2024-07-17-us-chip-rumor-asml",
+    "date": "2024-07-17",
+    "category": "us_chip_control",
+    "title": "外媒报道美方考虑对阿斯麦等实施更严厉对华贸易限制",
+    "stage": "预期放风",
+    "themes": ["588170", "159507"],
+    "note": "海外芯片股大跌，A股半导体设备早盘低开后检验国产替代承接"
+  },
+  {
+    "id": "2024-08-15-antimony-control",
+    "date": "2024-08-15",
+    "category": "countermeasure_metal",
+    "title": "商务部、海关总署宣布对锑等物项实施出口管制",
+    "stage": "正式落地",
+    "themes": ["588170"],
+    "note": "中方关键小金属出口管制工具箱延续"
+  },
+  {
+    "id": "2024-10-11-tesla-we-robot",
+    "date": "2024-10-11",
+    "category": "robotics_catalyst",
+    "title": "特斯拉 We, Robot 发布会集中展示 Optimus 群体互动",
+    "stage": "正式落地",
+    "themes": ["159050"],
+    "note": "事件预期提前兑现，重点检验次日是否高开低走或走趋势波段"
+  },
+  {
+    "id": "2024-12-02-us-bis-140-entities",
+    "date": "2024-12-02",
+    "category": "us_chip_control",
+    "title": "美国 BIS 公布新一轮对华半导体出口管制并新增约140家实体清单",
+    "stage": "正式落地",
+    "themes": ["588170"],
+    "note": "利空靴子落地叠加次日国内多行业协会呼吁审慎采购美芯片，检验国产替代反包"
+  },
+  {
+    "id": "2024-12-03-china-dual-use-ban",
+    "date": "2024-12-03",
+    "category": "countermeasure_metal",
+    "title": "商务部宣布加强镓、锗、锑、超硬材料对美两用物项出口管制",
+    "stage": "正式落地",
+    "themes": ["588170"],
+    "note": "对美精准反制落地，半导体材料设备与反制方向同步受关注"
+  },
+  {
+    "id": "2025-01-27-deepseek-shock",
+    "date": "2025-01-27",
+    "category": "ai_architecture_shift",
+    "title": "DeepSeek R1 引发全球算力成本重估，英伟达单日重挫",
+    "stage": "正式落地",
+    "themes": ["159507", "588170", "159050"],
+    "note": "海外算力/光模块短期剧烈承压，国产算力与端侧/机器人应用分化"
+  },
+  {
+    "id": "2025-02-05-spring-festival-unitree",
+    "date": "2025-02-05",
+    "category": "robotics_catalyst",
+    "title": "春晚宇树人形机器人出圈，节后首日具身智能情绪集中爆发",
+    "stage": "正式落地",
+    "themes": ["159050"],
+    "note": "节日期间全网发酵，节后检验板块能否走出持续主升波段"
+  },
+  {
+    "id": "2025-04-03-us-reciprocal-tariff",
+    "date": "2025-04-03",
+    "category": "tariff_shock",
+    "title": "美国宣布全面对等关税措施，全球科技链与出口链剧烈波动",
+    "stage": "正式落地",
+    "themes": ["159507", "588170", "159050"],
+    "note": "出口依赖度高的光模块通信承压，随后看自主可控半导体设备韧性"
+  },
+  {
+    "id": "2025-04-07-china-rare-earth-control",
+    "date": "2025-04-07",
+    "category": "countermeasure_metal",
+    "title": "中方宣布对中重稀土相关物项实施出口管制并对美加征反制关税",
+    "stage": "正式落地",
+    "themes": ["588170", "159507"],
+    "note": "关税与稀土反制全面升级后的首个A股交易日，极端低开后检验资金承接"
+  },
+  {
+    "id": "2025-05-12-us-china-geneva-tariff-cut",
+    "date": "2025-05-12",
+    "category": "tariff_relief",
+    "title": "中美日内瓦经贸会谈联合声明，大幅下调双方加征关税",
+    "stage": "正式落地",
+    "themes": ["159507", "159050", "588170"],
+    "note": "出口链与海外算力光模块预期显著修复，防次日高开兑现"
+  },
+  {
+    "id": "2025-10-09-rare-earth-tech-control",
+    "date": "2025-10-09",
+    "category": "countermeasure_metal",
+    "title": "商务部进一步细化稀土及半导体相关物项出口管制规则",
+    "stage": "正式落地",
+    "themes": ["588170", "159507"],
+    "note": "节后首个交易日博弈出口管制与国产替代逻辑"
+  }
+]
