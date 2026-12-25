@@ -95,7 +95,7 @@ button:focus-visible, summary:focus-visible, a:focus-visible { outline: 2px soli
   -webkit-backdrop-filter: blur(32px) saturate(0);
   backdrop-filter: blur(32px) saturate(0);
 }
-.brand-group, .topbar, .tool-group, .tabs, .btn, .tab-btn, .back-link, .section-head, .ov-line, .event-stats, .chart-title, .quote {
+.brand-group, .tabs, .btn, .back-link, .section-head, .ov-line, .event-stats, .chart-title, .quote {
   display: flex;
   align-items: center;
 }
@@ -104,49 +104,37 @@ button:focus-visible, summary:focus-visible, a:focus-visible { outline: 2px soli
 h1 { font-size: 18px; letter-spacing: -.5px; font-weight: 730; }
 .back-link { width: 23px; height: 36px; margin-left: -9px; color: var(--ink-2); }
 .back-link svg { width: 20px; }
-.topbar {
-  grid-area: 1/2;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  padding: 20px var(--edge);
-  gap: 10px;
+.brand-group { min-height: 76px; }
+.actions { position: relative; margin-left: auto; z-index: 6; }
+.actions summary, .dismiss {
+  display: grid;
+  place-items: center;
+  list-style: none;
+  color: var(--ink-3);
+  border-radius: 50%;
+  width: 30px;
+  height: 30px;
 }
-.tabs {
-  padding: 4px;
+.actions summary::-webkit-details-marker, .insight summary::-webkit-details-marker { display: none; }
+.actions[open] summary, .actions summary:hover, .dismiss:hover, .actions-list button:hover { background: #2727300d; color: var(--ink-1); }
+.actions-list, .evidence {
+  position: absolute;
+  background: var(--surface);
+  box-shadow: 0 0 0 .5px #21212820, 0 6px 15px -9px #15151c2b, 0 18px 42px -12px #15151c29;
+  border-radius: 17px;
+}
+.actions-list { right: 0; top: calc(100% + 5px); width: 144px; padding: 6px; }
+.actions-list button { display: block; width: 100%; border-radius: 11px; text-align: left; padding: 8px 12px; font-size: 13px; }
+.live-stamp { color: var(--ink-3); font-size: 11.5px; }
+.btn {
+  padding: 6px 13px;
   border-radius: 99px;
-  background: linear-gradient(155deg, #3030380e, #20202708);
-  box-shadow: inset 0 1px 3px #25252b18, 0 1px 1px #fff;
-}
-.tab-btn, .btn {
+  background: var(--surface);
+  box-shadow: var(--glint), var(--lens-shadow);
   font-size: 13px;
   font-weight: 550;
-  color: var(--ink-2);
-  border-radius: 99px;
-  height: 32px;
-  padding: 0 16px;
-  white-space: nowrap;
-  justify-content: center;
 }
-.tab-btn.is-active, .btn {
-  color: var(--ink-1);
-  background: linear-gradient(160deg, #fffe, #fff4 53%, #ffffffae);
-  box-shadow: var(--glint), var(--lens-shadow);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
-}
-.tab-btn.is-active { font-weight: 660; }
-.tool-group { gap: 8px; }
-.live-stamp { font-size: 12px; color: var(--ink-2); margin-right: 7px; }
-.btn { height: 34px; padding: 0 14px; }
-.btn.primary {
-  color: white;
-  background: linear-gradient(165deg, #555558, #242426 55%, #36363a);
-  box-shadow: inset 0 1px 1.5px #ffffff69, inset 0 -1px 1.5px #0c0c0f96, 0 3px 9px #1a1a1d26;
-}
-.btn:hover, .tab-btn:hover { background-color: #fff9; }
-.btn.primary:hover { filter: brightness(1.06); }
-#btn-refresh { width: 34px; padding: 0; }
-#btn-refresh svg { width: 16px; height: 16px; }
+.btn:hover { background: var(--surface-hover); }
 .btn:active, .watch-row:active { transform: scale(.985); }
 
 /* Watchlist */
@@ -197,9 +185,9 @@ h1 { font-size: 18px; letter-spacing: -.5px; font-weight: 730; }
 .event-stats { margin: 12px 0 0; gap: 16px; color: var(--ink-3); font-size: 12px; }
 
 /* Security detail */
-.panel { grid-area: 2/2/4/3; padding: 4px var(--edge) 30px; min-width: 0; }
+.panel { grid-area: 1/2/4/3; padding: 22px var(--edge) 30px; min-width: 0; }
 /* Each strip has a translucent center and a narrow, directional rim. */
-.r-item, .cat-item, .trigger-line, .market-outlook {
+.cat-item, .market-outlook {
   background:
     linear-gradient(117deg, #ffffff80, #fff1 19%, transparent 34%, #fff5 53%, transparent 71%, #fff4),
     radial-gradient(ellipse 55% 84% at 90% 7%, #ffffff93, transparent 90%),
@@ -209,14 +197,14 @@ h1 { font-size: 18px; letter-spacing: -.5px; font-weight: 730; }
     inset 0 -6px 9px -6px #27272918,
     0 0 0 .5px #26262d19, 0 1px 2px #22222a08, 0 5px 12px -7px #17172123;
 }
-.watch-row[aria-pressed="true"], .r-item, .cat-item, .trigger-line, .market-outlook {
+.watch-row[aria-pressed="true"], .cat-item, .market-outlook {
   position: relative;
   -webkit-backdrop-filter: blur(16px) saturate(.3);
   backdrop-filter: blur(16px) saturate(.3);
 }
 @supports (mask-composite: exclude) or (-webkit-mask-composite: xor) {
-  .watch-row[aria-pressed="true"]::before, .r-item::before, .cat-item::before,
-  .trigger-line::before, .market-outlook::before {
+  .watch-row[aria-pressed="true"]::before, .cat-item::before,
+  .market-outlook::before {
     content: "";
     position: absolute;
     inset: 0;
@@ -323,7 +311,7 @@ h1 { font-size: 18px; letter-spacing: -.5px; font-weight: 730; }
 .time-axis { display: flex; justify-content: space-between; font-size: 11px; }
 
 /* Keep related news alongside the analysis on landscape displays. */
-.panel[data-panel="overview"] {
+.panel {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
   align-content: start;
@@ -331,25 +319,79 @@ h1 { font-size: 18px; letter-spacing: -.5px; font-weight: 730; }
 }
 #security { display: contents; }
 .focus-pane { grid-column: 1/-1; }
-.evidence, .feed { min-width: 0; margin-top: 24px; }
-.reason-list, #cat-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; }
-.r-item, .trigger-line, .cat-item { border-radius: 13px; }
-.r-item, .trigger-line, .cat-item summary {
-  display: grid;
+.research, .feed { min-width: 0; margin-top: 22px; }
+.research.expanded { grid-column: 1/-1; }
+.research .section-head, .feed .section-head { min-height: 36px; }
+.tabs { gap: clamp(14px, 1.6vw, 25px); }
+.tab-btn { position: relative; font-weight: 550; color: var(--ink-3); padding: 6px 0; font-size: 16px; }
+.tab-btn.is-active, .tab-btn:hover { color: var(--ink-1); }
+.tab-btn.is-active { font-weight: 680; }
+.tab-btn.is-active::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  height: 2px;
+  inset-inline: 0;
+  border-radius: 1px;
+  background: currentColor;
+}
+.insight { border-bottom: 1px solid var(--border-subtle); }
+.insight:last-child { border: none; }
+.insight summary {
+  display: flex;
   align-items: baseline;
-  gap: 8px;
-  grid-template-columns: 54px minmax(0,1fr);
-  padding: 12px 17px;
+  gap: 14px;
+  list-style: none;
+  padding: 14px 2px;
+  font-weight: 560;
+  line-height: 1.65;
   overflow-wrap: anywhere;
 }
-.r-item > :first-child { color: var(--ink-3); font-size: 13px; }
-.trigger-line {
-  color: var(--ink-1);
-  font-weight: 560;
-  background-color: #37374108;
-  padding-block: 13px;
+.insight time { min-width: 42px; font-size: 12px; font-weight: 450; color: var(--ink-3); flex: none; }
+.insight summary::after, .stance::after {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border: solid #88888e;
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-2px) rotate(45deg);
 }
-.trigger-line strong { font-size: 13px; font-weight: 630; }
+.insight summary::after { margin-left: auto; margin-right: 5px; }
+.insight[open] summary::after, .stance[aria-expanded="true"]::after { transform: translateY(1px) rotate(225deg); }
+.insight p { padding: 0 12px 14px 58px; line-height: 1.75; color: var(--ink-2); font-size: 13px; overflow-wrap: anywhere; }
+.insight:not([open]) summary > span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.insight[open] summary { padding-bottom: 5px; }
+.insight summary:hover, .stance:hover { color: var(--ink-2); }
+.insight .outcome { margin-left: 14px; color: var(--ink-3); font-size: 12px; font-weight: 450; }
+.reason-host { position: relative; width: fit-content; max-width: 100%; }
+.stance { display: flex; text-align: left; align-items: center; gap: 14px; }
+.stance::after { width: 9px; height: 9px; border-width: 0 2px 2px 0; }
+.evidence {
+  top: calc(100% + 8px);
+  left: -8px;
+  z-index: 4;
+  width: min(376px, 100vw - 32px);
+  padding: 13px 18px 16px;
+  font-size: 13.5px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.evidence::before { content: ""; position: absolute; inset: -9px 0 auto; height: 10px; }
+.evidence .section-head { margin: 0 -6px 7px 0; }
+.evidence .section-head h2 { font-size: 15px; }
+.evidence .judged { margin-right: auto; font-weight: 450; }
+.dismiss { font-size: 20px; line-height: 1; }
+.r-item, .trigger-line { display: grid; gap: 12px; grid-template-columns: 42px minmax(0,1fr); padding-block: 5px; }
+.r-item > :first-child { color: var(--ink-3); }
+.trigger-line { border-top: 1px solid var(--border); margin-top: 9px; padding: 12px 0 0; font-weight: 560; }
+#cat-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; }
+.cat-item { border-radius: 13px; }
 .metrics { font-size: 12px; color: var(--ink-2); }
 .metrics summary {
   position: absolute;
@@ -368,7 +410,7 @@ h1 { font-size: 18px; letter-spacing: -.5px; font-weight: 730; }
 .text-link { color: var(--accent); font-size: 13px; font-weight: 530; min-height: 26px; }
 .text-link span { padding-left: 2px; font-size: 17px; vertical-align: -1px; }
 .cat-item { min-width: 0; }
-.cat-item summary { list-style: none; grid-template-columns: minmax(0,1fr) auto auto; gap: 10px; padding-block: 14px; font-size: 14px; align-items: center; }
+.cat-item summary { display: grid; overflow-wrap: anywhere; padding-inline: 17px; list-style: none; grid-template-columns: minmax(0,1fr) auto auto; gap: 10px; padding-block: 14px; font-size: 14px; align-items: center; }
 .cat-item summary::-webkit-details-marker { display: none; }
 .metrics summary::after, .cat-item summary::after { content: ""; width: 5px; height: 5px; border: solid #68686b; border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg); }
 .metrics[open] summary::after, .cat-item[open] summary::after { transform: translateY(2px) rotate(225deg); }
@@ -408,9 +450,11 @@ h1 { font-size: 18px; letter-spacing: -.5px; font-weight: 730; }
 .badge.wait { background: var(--warn-soft); color: var(--warn); }
 .badge.blue { background: var(--accent-soft); color: var(--accent); }
 
-/* Tab 2 & Tab 3 */
+/* Expanded research */
 .scroll-page { padding: 0 0 24px; }
 .sheet {
+  min-width: 0;
+  overflow-wrap: anywhere;
   max-width: 1140px;
   margin: 0 auto 16px;
   background: var(--surface);
@@ -479,13 +523,12 @@ th { font-size: 11.5px; font-weight: 600; color: var(--ink-3); border-bottom: 1p
 .toast-bar[hidden] { display: none; }
 
 @media (max-width: 1100px) {
-  .r-item, .cat-item summary, .trigger-line, .cat-detail { padding-inline: 14px; }
-  .r-item, .trigger-line { font-size: 13px; gap: 6px; grid-template-columns: 46px minmax(0,1fr); }
-  .trigger-line { padding-block: 12px; }
+  .cat-item summary, .cat-detail { padding-inline: 14px; }
+  .insight summary { font-size: 13px; gap: 10px; }
+  .insight p { padding-left: 54px; }
   .cat-item summary { padding-block: 12px; font-size: 13px; gap: 8px; }
   .cat-time { font-size: 11px; }
   .workspace { --rail: 192px; --edge: 22px; --inset: 9px; }
-  .tab-btn, .btn { font-size: 12px; padding-inline: 11px; }
   .watch-row { padding: 12px 10px; }
   .watch-name, .watch-price { font-size: 14px; }
   .ov-line { font-size: 12px; }
@@ -493,21 +536,18 @@ th { font-size: 11.5px; font-weight: 600; color: var(--ink-3); border-bottom: 1p
   .verdict p { font-size: 14px; }
 }
 @media (max-width: 930px) {
-  .workspace { --rail: 176px; --edge: 16px; --inset: 8px; }
-  .topbar { padding-block: 14px; }
-  .live-stamp { margin-right: 0; }
+  .brand-group { padding-inline: 14px; gap: 4px; }
+  .live-stamp { font-size: 11px; }
+  .workspace { --rail: 182px; --edge: 16px; --inset: 8px; }
   .instrument small { display: block; margin: 1px 0; }
   .focus-pane { grid-template-columns: minmax(180px, 37fr) minmax(0, 63fr); }
   .verdict { margin-top: 15px; }
   .stance { font-size: 30px; }
-  .tool-group { gap: 5px; }
 }
 @media (max-width: 910px) {
-  .panel[data-panel="overview"] { grid-template-columns: minmax(0,1fr); }
+  .panel { grid-template-columns: minmax(0,1fr); }
 }
 @media (max-width: 810px) {
-  .tab-btn, .btn { padding-inline: 8px; }
-  .live-stamp { font-size: 11px; }
   .focus-pane { grid-template-columns: minmax(0,1fr); }
   .instrument { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 0 6px; }
   .instrument small { display: inline; }
@@ -518,17 +558,18 @@ th { font-size: 11.5px; font-weight: 600; color: var(--ink-3); border-bottom: 1p
 @media (max-width: 690px) {
   .workspace { display: flex; flex-direction: column; --inset: 12px; --edge: 12px; }
   .workspace::before { display: none; }
-  .brand-group { padding: 14px var(--edge) 0; gap: 7px; }
+  .brand-group { padding: 10px var(--edge) 0; min-height: 48px; }
+  .panel { padding-top: 0; }
+  .tab-btn { font-size: 15px; }
+  .actions summary { min-width: 34px; }
+  .research, .feed { margin-top: 15px; }
+  .evidence { left: -4px; }
   .back-link { margin-left: 0; }
   .radar-mark { width: 23px; height: 23px; }
   h1 { font-size: 17px; }
-  .topbar { padding: 12px var(--edge) 4px; justify-content: center; }
-  .tool-group { position: absolute; top: 10px; right: var(--edge); }
-  .live-stamp { margin-right: 4px; }
-  .tabs { width: 100%; }
-  .tab-btn { flex: 1; }
   .watch { padding: 9px var(--inset) 8px; }
-  .watch .section-head { display: none; }
+  .watch .section-head { position: absolute; top: 16px; right: 58px; margin: 0; }
+  #watch-title { display: none; }
   .etf-stream { grid-template-columns: repeat(3, minmax(0,1fr)); }
   .watch-row { display: flex; flex-direction: column; gap: 3px; align-items: center; border-radius: 13px; padding: 10px 3px; font-size: 12px; text-align: center; overflow-wrap: anywhere; }
   .watch-name { font-size: 14px; }
@@ -547,8 +588,6 @@ th { font-size: 11.5px; font-weight: 600; color: var(--ink-3); border-bottom: 1p
   .section-head h2 { font-size: 15px; }
 }
 @media (max-width: 495px) {
-  .topbar { position: static; }
-  .live-stamp { display: none; }
   .quote { margin-top: 3px; }
   .chart-title { font-size: 11px; }
   .chart-title:has(+ .detailed) { min-height: 36px; }
@@ -567,21 +606,23 @@ th { font-size: 11.5px; font-weight: 600; color: var(--ink-3); border-bottom: 1p
   .btn { padding-inline: 7px; }
   .cat-item summary { grid-template-columns: minmax(0,1fr) auto; }
   .cat-time { grid-area: 2/1; }
+  .live-stamp { font-size: 10.5px; }
 }
 @media (pointer: coarse) {
   .chart-title, .chart-title:has(+ .detailed) { min-height: 44px; }
   .watch-row, .cat-item summary, .tab-btn, .btn, .text-link, .metrics summary { min-height: 44px; }
-  #btn-refresh { width: 44px; }
+  .insight summary, .stance, .actions summary, .dismiss, .actions-list button { min-height: 44px; min-width: 44px; }
+  .watch .section-head { right: 62px; }
   .brand-group { min-height: 54px; }
 }
 @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
   .workspace { background: var(--canvas); }
   .workspace::before { background: #f6f6f8; border-color: var(--border); }
-  .watch-row[aria-pressed="true"]::before, .r-item::before, .cat-item::before,
-  .trigger-line::before, .market-outlook::before { display: none; }
-  .tab-btn.is-active, .btn:not(.primary), .r-item, .cat-item, .trigger-line, .market-outlook,
+  .watch-row[aria-pressed="true"]::before, .cat-item::before,
+  .market-outlook::before { display: none; }
+  .btn, .cat-item, .market-outlook,
   .watch-row[aria-pressed="true"] { background: var(--surface); box-shadow: 0 0 0 1px var(--border); }
-  .workspace::before, .tab-btn.is-active, .btn, .r-item, .cat-item, .trigger-line,
+  .workspace::before, .btn, .cat-item,
   .market-outlook, .watch-row[aria-pressed="true"] { -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 """
@@ -592,7 +633,7 @@ DASHBOARD_JS = r"""(() => {
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const fmtPct = v => v == null ? '<span class="muted">—</span>' : `<span class="${Number(v) >= 0 ? 'up' : 'dn'}">${Number(v) >= 0 ? '+' : ''}${Number(v).toFixed(2)}%</span>`;
 
-  let state = { ov: null, bt: null, tab: 'overview', onlyImportant: true, briefOpen: false, detailed: false, selected: null };
+  let state = { ov: null, bt: null, tab: 'events', expanded: false, onlyImportant: true, briefOpen: false, detailed: false, selected: null };
   let toastTimer = null;
 
   function showToast(msg) {
@@ -639,19 +680,136 @@ DASHBOARD_JS = r"""(() => {
     return kept;
   }
 
-  function switchTab(next) {
+  function renderHighlights() {
+    const host = document.getElementById('highlights');
+    const { ov, selected, tab } = state;
+    if (!ov || !selected) {
+      host.innerHTML = '';
+      return;
+    }
+    const day = String(ov.market.as_of_bj || '').slice(0, 10);
+    const stamp = (date, time) => date && date !== day ? date.slice(5, 10) : time;
+    const item = (time, headline, detail) => `<details class="insight">
+      <summary><time>${esc(time)}</time><span>${headline}</span></summary><p>${esc(detail)}</p>
+    </details>`;
+    if (tab === 'history') {
+      const checks = (ov.intraday_checks || []).filter(c => String(c.etf_code) === selected);
+      const reviews = (ov.reviews || []).filter(r => String(r.etf_code) === selected && r.t1_pct != null);
+      const rows = checks.slice(0, 3).map(c => item(
+        stamp(c.trade_date, c.checkpoint),
+        esc(c.verdict) + `<span class="outcome">当时涨跌 ${fmtPct(c.cur_chg_pct)}</span>`,
+        [c.trade_date, c.checkpoint, c.reason].filter(Boolean).join('　')
+      ));
+      if (reviews.length) {
+        const r = reviews[0];
+        rows.push(item(String(r.event_date || '').slice(5, 10), esc(r.outcome || '事件复盘') +
+          `<span class="outcome">次日 ${fmtPct(r.t1_pct)}</span>`, r.headline));
+      }
+      host.innerHTML = rows.join('') || '<div class="empty-tip">暂无该 ETF 的复盘记录</div>';
+      return;
+    }
+    const events = dedupEvents(matchedEvents(ov.analyses || [], selected));
+    host.innerHTML = events.slice(0, 3).map(a => {
+      const date = String(a.published_at || '');
+      const headline = a.impact?.logic || a.headline_verdict || a.news_title;
+      const context = [a.headline_verdict, a.impact?.odds_note, a.summary_md, a.news_summary, a.news_title]
+        .find(text => text && text !== headline);
+      return item(stamp(date.slice(0, 10), date.slice(11, 16)), esc(headline), context || '暂无补充信息');
+    }).join('') || '<div class="empty-tip">暂无该 ETF 的事件研判</div>';
+  }
+
+  function switchTab(next, expanded = state.expanded) {
+    if (expanded && state.ov && (!state.expanded || next !== state.tab)) {
+      if (next === 'events') renderEvents();
+      else renderHistory(state.ov, state.bt);
+    }
     state.tab = next;
+    state.expanded = expanded;
     if (state.ov) renderMarkets(state.ov.market);
-    state.briefOpen = false;
-    updateBrief(state.ov?.briefs?.[0]);
     for (const btn of document.querySelectorAll('.tab-btn')) {
-      btn.setAttribute("aria-pressed", String(btn.dataset.tab === next));
+      btn.setAttribute('aria-pressed', String(btn.dataset.tab === next));
       btn.classList.toggle('is-active', btn.dataset.tab === next);
     }
-    for (const p of document.querySelectorAll('.panel')) {
-      p.hidden = p.dataset.panel !== next;
-    }
+    const toggle = document.getElementById('expand-research');
+    toggle.textContent = expanded ? '收起' : '展开';
+    toggle.setAttribute('aria-expanded', String(expanded));
+    document.getElementById('research').classList.toggle('expanded', expanded);
+    document.getElementById('highlights').hidden = expanded;
+    document.getElementById('feed').hidden = expanded;
+    document.getElementById('research-detail').hidden = !expanded;
+    for (const p of document.querySelectorAll('.scroll-page')) p.hidden = p.dataset.panel !== next;
+    renderHighlights();
   }
+
+  // Keep the same panel for a hover preview and for a pinned, keyboard-accessible disclosure.
+  function bindReasons(host) {
+    const wrap = host.querySelector('.reason-host');
+    const button = wrap.querySelector('.stance');
+    const panel = wrap.querySelector('.evidence');
+    let pinned = false;
+    let timer;
+    function show(visible) {
+      clearTimeout(timer);
+      panel.hidden = !visible;
+      button.setAttribute('aria-expanded', String(visible));
+      if (!visible) pinned = false;
+    }
+    function dismiss() {
+      show(false);
+      button.focus({ preventScroll: true });
+    }
+    wrap.addEventListener('pointerenter', e => {
+      if (e.pointerType !== 'mouse' || pinned) return;
+      clearTimeout(timer);
+      timer = setTimeout(() => show(true), 180);
+    });
+    wrap.addEventListener('pointerleave', () => {
+      clearTimeout(timer);
+      if (!pinned && !panel.contains(document.activeElement)) timer = setTimeout(() => show(false), 150);
+    });
+    button.addEventListener('click', () => {
+      pinned = !pinned;
+      show(pinned);
+      if (pinned) panel.scrollIntoView({ block: 'nearest' });
+    });
+    wrap.addEventListener('focusout', e => {
+      if (e.relatedTarget && !wrap.contains(e.relatedTarget)) show(false);
+    });
+    panel.querySelector('.dismiss').addEventListener('click', dismiss);
+    // Keep one set of document listeners when switching ETFs.
+    closeReasons = (target, restoreFocus) => {
+      if (wrap.contains(target)) return;
+      clearTimeout(timer);
+      if (!panel.hidden) {
+        if (restoreFocus && wrap.contains(document.activeElement)) dismiss();
+        else show(false);
+      }
+    };
+  }
+
+  let closeReasons;
+  const actions = document.getElementById('actions');
+  document.addEventListener('pointerdown', e => {
+    closeReasons?.(e.target, false);
+    if (!actions.contains(e.target)) actions.open = false;
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    closeReasons?.(null, true);
+    if (actions.open) {
+      actions.open = false;
+      actions.querySelector('summary').focus();
+    }
+  });
+  actions.addEventListener('focusout', e => {
+    if (e.relatedTarget && !actions.contains(e.relatedTarget)) actions.open = false;
+  });
+  actions.addEventListener('click', e => {
+    if (e.target.closest('button')) {
+      actions.open = false;
+      actions.querySelector('summary').focus();
+    }
+  });
 
   function buildFallbackJudgment(p, chk) {
     if (!(p.price > 0) || !chk) {
@@ -668,7 +826,7 @@ DASHBOARD_JS = r"""(() => {
       stance: verdict === '走通' ? '剧本走通' : (crowded ? '警惕追高' : (low ? '等待企稳' : '观望等待')),
       stance_tone: verdict === '走通' ? 'go' : (crowded ? 'stop' : 'wait'),
       one_liner: crowded ? '短期涨幅偏大，警惕盘中兑现' : (low ? '位置偏低，等待资金回流企稳' : '多空拉锯，暂未形成有效趋势'),
-      reason_news: '点击右上角更新判断获取最新催化。',
+      reason_news: '可从雷达菜单更新判断。',
       reason_odds: crowded ? '短期涨多偏拥挤，追高性价比差。' : (low ? '处于近期低位，反弹赔率尚可。' : '处于中位区间，位置优势一般。'),
       reason_tape: verdict === '走通' ? '放量站稳均价上方，承接明确。' : '持续弱于均价，资金承接不足。',
       next_trigger: '站回均价并放量企稳再看，走弱则放弃。',
@@ -842,11 +1000,10 @@ DASHBOARD_JS = r"""(() => {
   }
 
   function renderMarkets(market) {
-    const focused = state.tab === 'overview';
     const selected = (market.etf_positions || []).find(p => String(p.code) === state.selected);
     const quotes = market.overseas_quotes || [];
-    const rows = focused ? linkedQuotes(selected, quotes) : quotes;
-    document.getElementById('market-title').textContent = focused ? '海外关联' : '海外市场';
+    const rows = state.expanded ? quotes : linkedQuotes(selected, quotes);
+    document.getElementById('market-title').textContent = state.expanded ? '海外市场' : '海外关联';
     document.getElementById('ov-matrix').innerHTML = rows.map(q =>
       '<div class="ov-line"><span>' + esc(q.name) + '</span>' + fmtPct(q.price > 0 ? q.chg_pct : null) + '</div>'
     ).join('') || '<div class="empty-tip">暂无关联行情</div>';
@@ -866,18 +1023,24 @@ DASHBOARD_JS = r"""(() => {
       + (linked.length - rising - falling ? '、' + (linked.length - rising - falling) + ' 平' : '') + '）';
   }
 
-  function relatedNews(analyses, code, day) {
+  function matchedEvents(analyses, code) {
     const matched = [];
     for (const item of analyses) {
       const impacts = Array.isArray(item.etf_impacts_json) ? item.etf_impacts_json : [];
-      // Some analyses score every ETF. Keep neutral and indirect mentions in the full event feed.
+      // Some analyses score every ETF. Respect the explicit match list first.
       const codes = Array.isArray(item.matched_etfs) ? item.matched_etfs : [];
       if (codes.length && !codes.some(value => String(value) === code)) continue;
       const impact = impacts.find(i => String(i?.code) === code);
-      if (!['偏多', '偏空', '利好', '利空'].includes(impact?.direction)) continue;
+      if (!impact && !codes.length) continue;
       matched.push({ ...item, impact });
     }
-    const rows = dedupEvents(matched).slice(0, 3);
+    return matched;
+  }
+
+  function relatedNews(analyses, code, day) {
+    const directional = matchedEvents(analyses, code).filter(a =>
+      ['偏多', '偏空', '利好', '利空'].includes(a.impact?.direction));
+    const rows = dedupEvents(directional).slice(0, 3);
     document.getElementById('cat-list').innerHTML = rows.map(a => {
       const [label, cls] = ['偏多', '利好'].includes(a.impact.direction) ? ['利好', 'up'] : ['利空', 'dn'];
       const stamp = String(a.published_at || '');
@@ -916,9 +1079,12 @@ DASHBOARD_JS = r"""(() => {
     }).join('') || '<div class="empty-tip">暂无自选标的</div>';
     renderMarkets(market);
     renderSecurity(ov, active);
+    renderHighlights();
   }
 
   function renderSecurity(ov, row) {
+    closeReasons?.(null, false);
+    closeReasons = null;
     const host = document.getElementById('security');
     if (!row) {
       host.innerHTML = '';
@@ -943,7 +1109,19 @@ DASHBOARD_JS = r"""(() => {
         <div class="quote"><b>${priceText(p.price)}</b> ${fmtPct(p.chg_pct)}</div>
         <div class="verdict">
           ${older ? `<div class="judged">上次判断　${esc(stamp)}</div>` : ''}
-          <div class="stance">${esc(j.stance)}</div>
+          <div class="reason-host">
+            <button type="button" class="stance" aria-controls="evidence" aria-expanded="false"
+              aria-label="${esc(j.stance)}，查看判断依据">${esc(j.stance)}</button>
+            <section class="evidence" id="evidence" aria-label="判断依据" hidden>
+              <div class="section-head">
+                <h2>判断依据</h2><span class="judged">${esc(stamp)}</span>
+                <button type="button" class="dismiss" aria-label="关闭判断依据">×</button>
+              </div>
+              ${reasons.map(([key, text]) =>
+                `<div class="r-item"><span>${key}</span><span>${esc(text)}</span></div>`).join('')}
+              ${j.next_trigger ? `<div class="trigger-line"><strong>接下来</strong><span>${esc(j.next_trigger)}</span></div>` : ''}
+            </section>
+          </div>
           <p>${esc(j.one_liner)}</p>
         </div>
       </div>
@@ -954,15 +1132,8 @@ DASHBOARD_JS = r"""(() => {
           <div>${stamp && !older ? `<span>判断时间 ${esc(stamp)}</span>` : ''}<span>10 日涨跌 ${fmtPct(p.ret_10d_pct)}</span><span>较均价 ${fmtPct(diff)}</span><span>量比 ${ratio == null ? '—' : Number(ratio).toFixed(2) + '×'}</span></div>
         </details>
       </div>
-    </article>
-    <section class="evidence">
-      <div class="section-head"><h2>判断依据</h2></div>
-      <div class="reason-list">
-        ${reasons.map(([key, text]) =>
-          `<div class="r-item"><span>${key}</span><span>${esc(text)}</span></div>`).join('')}
-        ${j.next_trigger ? `<div class="trigger-line"><strong>接下来</strong><span>${esc(j.next_trigger)}</span></div>` : ''}
-      </div>
-    </section>`;
+    </article>`;
+    bindReasons(host);
     const series = ov.market.intraday_series?.[p.code];
     renderTrend(series, state.detailed, p.chg_pct, day);
     const metrics = host.querySelector('.metrics');
@@ -986,36 +1157,47 @@ DASHBOARD_JS = r"""(() => {
     pop.textContent = brief?.body_md || '';
   }
 
+  function renderQuotes(ov) {
+    document.getElementById('live-stamp').textContent = (ov.market.as_of_bj || '').slice(5, 16);
+    renderWatchlist(ov);
+  }
+
   function renderAll() {
     const { ov, bt } = state;
     if (!ov) return;
 
-    const stamp = (ov.market.as_of_bj || '').slice(5, 16);
-    document.getElementById('live-stamp').textContent = stamp;
+    renderQuotes(ov);
 
     const latestBrief = (ov.briefs || [])[0];
     const firstJ = (ov.judgments || [])[0];
     const toneText = (firstJ && firstJ.market_tone)
-      || (latestBrief ? (latestBrief.body_md || '').split('\n')[0].slice(0, 60) : '点击右上角更新判断合成今日结论。');
+      || (latestBrief ? (latestBrief.body_md || '').split('\n')[0].slice(0, 60) : '暂无综合判断。');
     document.getElementById('tone-tag').textContent = ov.market.session || '观察中';
     document.getElementById('tone-sentence').textContent = toneText;
 
     updateBrief(latestBrief);
-    renderWatchlist(ov);
     document.getElementById('event-stats').innerHTML =
       '<span>监测 ' + esc(ov.stats.total_news) + ' 条快讯</span><span>AI ' + esc(ov.stats.ai_calls_today) + ' 次</span>';
 
-    const allEvents = ov.analyses || [];
+    if (state.expanded) {
+      if (state.tab === 'events') renderEvents();
+      else renderHistory(ov, bt);
+    }
+  }
+
+  function renderEvents() {
+    if (!state.ov) return;
+    const allEvents = state.ov.analyses || [];
     const importantEvents = allEvents.filter(a => a.severity === '高' || a.severity === '中');
 
-    // Events
     const shownEvents = dedupEvents(state.onlyImportant ? importantEvents : allEvents);
     document.getElementById('events-count').textContent = `去重后 ${shownEvents.length} 条`;
     document.getElementById('all-events').innerHTML = shownEvents.length
       ? shownEvents.map(a => renderFullEventRow(a)).join('')
       : '<div class="empty-tip">当前筛选条件下暂无事件，可切换「全部」查看。</div>';
+  }
 
-    // History & Review
+  function renderHistory(ov, bt) {
     const sum = (bt && bt.summary_by_etf) || {};
     document.getElementById('backtest-wrap').innerHTML = Object.keys(sum).length
       ? `<table><tr><th>ETF</th><th>样本</th><th>开盘跳空均值</th><th>T+1均值</th><th>T+3均值</th><th>T+5均值</th><th>T+1胜率</th><th>T+5胜率</th><th>高开回落率</th></tr>` +
@@ -1054,9 +1236,9 @@ DASHBOARD_JS = r"""(() => {
   let loading = false;
 
   function canRefreshQuotes() {
-    if (document.hidden || state.tab !== 'overview') return false;
+    if (document.hidden || actions.open) return false;
     // Do not replace a chart being inspected, an expanded article or a focused control.
-    return !document.querySelector('.minute-picker:focus, .crosshair:not([hidden]), .cat-item[open], .metrics summary:focus-visible, .watch-row:focus-visible');
+    return !document.querySelector('.minute-picker:focus, .crosshair:not([hidden]), .cat-item[open], .insight[open], .evidence:not([hidden]), #security :focus-visible, .watch-row:focus-visible');
   }
 
   async function loadAll(automatic = false) {
@@ -1075,7 +1257,12 @@ DASHBOARD_JS = r"""(() => {
       if (version !== requestVersion || (automatic && !canRefreshQuotes())) return;
       state.ov = ov;
       state.bt = bt;
-      renderAll();
+      if (automatic && state.expanded) {
+        // Keep the open article or review table intact while refreshing the visible quote.
+        renderQuotes(ov);
+      } else {
+        renderAll();
+      }
     } catch (e) {
       if (version !== requestVersion) return;
       document.getElementById('live-stamp').textContent = state.ov ? '行情更新失败' : '加载失败';
@@ -1122,11 +1309,14 @@ DASHBOARD_JS = r"""(() => {
   for (const btn of document.querySelectorAll('.tab-btn')) {
     btn.addEventListener('click', () => switchTab(btn.dataset.tab));
   }
+  document.getElementById('expand-research').addEventListener('click', () => {
+    switchTab(state.tab, !state.expanded);
+  });
   const watchlist = document.getElementById('etf-stream');
   watchlist.addEventListener('click', e => {
     const choice = e.target.closest('button[data-code]');
     if (!choice || !state.ov) return;
-    if (state.tab !== 'overview') switchTab('overview');
+    if (state.expanded) switchTab(state.tab, false);
     if (state.selected === choice.dataset.code) return;
     state.selected = choice.dataset.code;
     renderWatchlist(state.ov);
@@ -1136,25 +1326,27 @@ DASHBOARD_JS = r"""(() => {
     state.briefOpen = !state.briefOpen;
     updateBrief(state.ov?.briefs?.[0]);
   });
-  document.getElementById('filter-imp')?.addEventListener('click', () => {
-    state.onlyImportant = true;
-    document.getElementById('filter-imp').classList.add('is-active');
-    document.getElementById('filter-all').classList.remove('is-active');
-    renderAll();
-  });
-  document.getElementById('filter-all')?.addEventListener('click', () => {
-    state.onlyImportant = false;
-    document.getElementById('filter-all').classList.add('is-active');
-    document.getElementById('filter-imp').classList.remove('is-active');
-    renderAll();
-  });
+  function setEventFilter(important) {
+    state.onlyImportant = important;
+    for (const [id, active] of [['filter-imp', important], ['filter-all', !important]]) {
+      const option = document.getElementById(id);
+      option.classList.toggle('is-active', active);
+      option.setAttribute('aria-pressed', String(active));
+    }
+    if (state.expanded && state.tab === 'events') renderEvents();
+  }
+  document.getElementById('filter-imp').addEventListener('click', () => setEventFilter(true));
+  document.getElementById('filter-all').addEventListener('click', () => setEventFilter(false));
   document.getElementById('btn-judge')?.addEventListener('click', e => trigger('/api/verify', e.currentTarget, '更新综合判断'));
   document.getElementById('btn-scan')?.addEventListener('click', e => trigger('/api/scan', e.currentTarget, '扫描快讯'));
   document.getElementById('btn-premarket')?.addEventListener('click', e => trigger('/api/premarket', e.currentTarget, '更新盘前简报'));
   document.getElementById('btn-refresh')?.addEventListener('click', () => { showToast('正在刷新…'); loadAll(); });
   document.getElementById('goto-events')?.addEventListener('click', () => {
-    document.getElementById('filter-all').click();
-    switchTab('events');
+    setEventFilter(false);
+    switchTab('events', true);
+    const toggle = document.getElementById('expand-research');
+    toggle.focus({ preventScroll: true });
+    toggle.scrollIntoView({ block: 'nearest' });
   });
 
   loadAll();
@@ -1185,92 +1377,94 @@ def render_dashboard_html(base: str = "") -> str:
       <path d="M16 16 26.5 5.5"/><circle cx="16" cy="16" r="2.9" fill="currentColor" stroke="none"/>
     </svg>
     <h1>A股雷达</h1>
+    <details class="actions" id="actions">
+      <summary aria-label="雷达操作"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.65"/><circle cx="12" cy="12" r="1.65"/><circle cx="19" cy="12" r="1.65"/></svg></summary>
+      <div class="actions-list">
+        <button type="button" id="btn-refresh">刷新行情</button>
+        <button type="button" id="btn-judge">更新判断</button>
+        <button type="button" id="btn-scan">扫描快讯</button>
+      </div>
+    </details>
   </div>
-  <header class="topbar">
-    <nav class="tabs" aria-label="视图切换">
-      <button type="button" class="tab-btn is-active" data-tab="overview">今日决策</button>
-      <button type="button" class="tab-btn" data-tab="events">事件研判</button>
-      <button type="button" class="tab-btn" data-tab="history">历史与复盘</button>
-    </nav>
-    <div class="tool-group">
-      <span id="live-stamp" class="live-stamp">加载中…</span>
-      <button type="button" class="btn primary" id="btn-judge">更新判断</button>
-      <button type="button" class="btn" id="btn-scan">扫描快讯</button>
-      <button type="button" class="btn" id="btn-refresh" aria-label="刷新"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button>
-    </div>
-  </header>
   <section class="watch" aria-labelledby="watch-title">
-    <div class="section-head"><h2 id="watch-title">自选</h2></div>
+    <div class="section-head"><h2 id="watch-title">自选</h2><span id="live-stamp" class="live-stamp" role="status">加载中…</span></div>
     <div class="etf-stream" id="etf-stream"></div>
   </section>
   <aside class="markets">
     <div class="section-head"><h2 id="market-title">海外关联</h2></div>
     <div class="ov-matrix" id="ov-matrix"></div>
   </aside>
-  <section class="panel" data-panel="overview">
+  <section class="panel">
     <div id="security" aria-live="polite"></div>
-    <section class="feed">
+    <section class="research" id="research" aria-label="研判与复盘">
+      <div class="section-head">
+        <nav class="tabs" aria-label="研判与复盘">
+          <button type="button" class="tab-btn is-active" data-tab="events" aria-pressed="true">事件研判</button>
+          <button type="button" class="tab-btn" data-tab="history" aria-pressed="false">历史与复盘</button>
+        </nav>
+        <button type="button" class="text-link" id="expand-research" aria-expanded="false" aria-controls="research-detail">展开</button>
+      </div>
+      <div id="highlights"></div>
+      <div id="research-detail" hidden>
+        <div class="scroll-page" data-panel="events">
+          <section class="market-outlook">
+            <div class="section-head">
+              <h2 id="tone-tag">市场概况</h2>
+              <button type="button" class="text-link" id="tone-brief-btn" aria-controls="brief-popover" aria-expanded="false" hidden>盘前简报 ▾</button>
+            </div>
+            <div id="tone-sentence">正在读取最新综合判断…</div>
+            <div class="brief-popover" id="brief-popover" hidden></div>
+          </section>
+          <div class="sheet">
+            <div class="sec-head">
+              <div>
+                <h2 class="sec-title">事件分级与多米诺推演</h2>
+                <span class="sec-sub" id="events-count"></span>
+              </div>
+              <div class="filter-row">
+                <button type="button" class="chip-btn is-active" id="filter-imp" aria-pressed="true">仅看中高重要度</button>
+                <button type="button" class="chip-btn" id="filter-all" aria-pressed="false">全部</button>
+                <button type="button" class="btn" id="btn-premarket">更新盘前简报</button>
+              </div>
+            </div>
+            <div id="all-events"></div>
+            <div class="event-stats" id="event-stats"></div>
+          </div>
+        </div>
+
+        <div class="scroll-page" data-panel="history" hidden>
+          <div class="sheet">
+            <div class="sec-head">
+              <h2 class="sec-title">3 年历史同类事件统计</h2>
+              <span class="sec-sub">上市不满 3 年自动衔接底层代理标的</span>
+            </div>
+            <div class="table-wrap" id="backtest-wrap"></div>
+          </div>
+
+          <div class="sheet">
+            <div class="sec-head">
+              <h2 class="sec-title">盘中验证历史（09:35 / 10:00 / 14:40）</h2>
+              <span class="sec-sub">结合开盘跳空、均价线与量比判定</span>
+            </div>
+            <div class="table-wrap" id="checks-wrap"></div>
+          </div>
+
+          <div class="sheet">
+            <div class="sec-head">
+              <h2 class="sec-title">赛后复盘账本</h2>
+              <span class="sec-sub">盘后自动回填 T+1 / T+3 / T+5 真实收益</span>
+            </div>
+            <div class="table-wrap" id="reviews-wrap"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="feed" id="feed">
       <div class="section-head">
         <h2>相关消息</h2><button type="button" class="text-link" id="goto-events">全部事件 <span aria-hidden="true">›</span></button>
       </div>
       <div id="cat-list"></div>
     </section>
-  </section>
-
-  <section class="panel" data-panel="events" hidden>
-    <div class="scroll-page">
-      <section class="market-outlook">
-        <div class="section-head">
-          <h2 id="tone-tag">市场概况</h2>
-          <button type="button" class="text-link" id="tone-brief-btn" aria-controls="brief-popover" aria-expanded="false" hidden>盘前简报 ▾</button>
-        </div>
-        <div id="tone-sentence">正在读取最新综合判断…</div>
-        <div class="brief-popover" id="brief-popover" hidden></div>
-      </section>
-      <div class="sheet">
-        <div class="sec-head">
-          <div>
-            <h2 class="sec-title">事件分级与多米诺推演</h2>
-            <span class="sec-sub" id="events-count"></span>
-          </div>
-          <div class="filter-row">
-            <button type="button" class="chip-btn is-active" id="filter-imp">仅看中高重要度</button>
-            <button type="button" class="chip-btn" id="filter-all">全部</button>
-            <button type="button" class="btn" id="btn-premarket">更新盘前简报</button>
-          </div>
-        </div>
-        <div id="all-events"></div>
-        <div class="event-stats" id="event-stats"></div>
-      </div>
-    </div>
-  </section>
-
-  <section class="panel" data-panel="history" hidden>
-    <div class="scroll-page">
-      <div class="sheet">
-        <div class="sec-head">
-          <h2 class="sec-title">3 年历史同类事件统计</h2>
-          <span class="sec-sub">上市不满 3 年自动衔接底层代理标的</span>
-        </div>
-        <div class="table-wrap" id="backtest-wrap"></div>
-      </div>
-
-      <div class="sheet">
-        <div class="sec-head">
-          <h2 class="sec-title">盘中验证历史（09:35 / 10:00 / 14:40）</h2>
-          <span class="sec-sub">结合开盘跳空、均价线与量比判定</span>
-        </div>
-        <div class="table-wrap" id="checks-wrap"></div>
-      </div>
-
-      <div class="sheet">
-        <div class="sec-head">
-          <h2 class="sec-title">赛后复盘账本</h2>
-          <span class="sec-sub">盘后自动回填 T+1 / T+3 / T+5 真实收益</span>
-        </div>
-        <div class="table-wrap" id="reviews-wrap"></div>
-      </div>
-    </div>
   </section>
 </main>
 
