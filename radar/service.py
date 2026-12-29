@@ -6,13 +6,21 @@ import time
 from datetime import datetime
 from typing import Any
 
+from . import points
 from .analyzer import EventAnalyzer
 from .config import BJ_TZ, Settings
 from .db import RadarDB, bj_today
+from .feeds import finished_points, optional, same_time
 from .market import MarketClient
-from .news import NewsCollector, current_session_tag, normalize_fingerprint, score_news_item
+from .news import (
+    NewsCollector,
+    current_session_tag,
+    normalize_fingerprint,
+    score_news_item,
+)
 from .notifier import Notifier
-from .verifier import backfill_review_ledger, judge_intraday_signal
+from .pipeline import check_now, evidence, latest_events, stale_reason
+from .verifier import backfill_review_ledger
 
 log = logging.getLogger("ashare_radar")
 
@@ -28,38 +36,66 @@ class RadarEngine:
         self.analyzer = EventAnalyzer(settings, self.db)
         self.notifier = Notifier(settings.webhook_url)
         self._scan_lock = threading.Lock()
+        self._judging = threading.Lock()
 
     def close(self) -> None:
         self.db.close()
 
-    def snapshot_market(self, include_intraday: bool = False) -> dict[str, Any]:
-        etf_syms = [e["symbol"] for e in self.watchlist["etfs"]]
-        overseas_syms = [o["symbol"] for o in self.watchlist["overseas"]]
-        quotes = self.market.fetch_quotes(etf_syms + overseas_syms)
+    def focus_code(self, code=None):
+        if not points.enabled(self.watchlist):
+            if code is not None:
+                raise ValueError("当前模式不支持指定单只基金")
+            return None
+        codes = [e["code"] for e in self.watchlist["etfs"]]
+        if code is None:
+            latest = max(self.judgments(), key=lambda j: j.get("as_of", ""), default={})
+            code = latest.get("etf_code") or (codes[0] if codes else None)
+        if code not in codes:
+            raise ValueError("请选择自选列表中的基金")
+        return code
+
+    def _symbols(self, code):
+        etfs = [e for e in self.watchlist["etfs"] if code is None or e["code"] == code]
+        refs = [o for o in self.watchlist["overseas"] if code is None or o["symbol"] in etfs[0]["overseas_refs"]]
+        return etfs, refs
+
+    def snapshot_market(self, include_intraday: bool = False, quotes=None, *, code=None) -> dict[str, Any]:
+        etfs, refs = self._symbols(code)
+        etf_syms = [e["symbol"] for e in etfs]
+        overseas_syms = [o["symbol"] for o in refs]
+        if quotes is None:
+            quotes = self.market.fetch_quotes(etf_syms + overseas_syms)
         crowded_10d = float(self.watchlist.get("intraday_thresholds", {}).get("pre_event_10d_crowded_pct", 8.0))
 
         etf_positions = []
         intraday_series: dict[str, Any] = {}
-        for etf in self.watchlist["etfs"]:
+        for etf in etfs:
             q = quotes.get(etf["symbol"])
             pos = self.market.compute_position_metrics(etf, q, crowded_10d_pct=crowded_10d)
+            pos["overseas_refs"] = etf.get("overseas_refs", [])
             if include_intraday:
-                pos["overseas_refs"] = etf.get("overseas_refs", [])
                 try:
                     mdata = self.market.fetch_intraday_minutes(etf["symbol"])
                     pts = mdata.get("points") or []
                     if pts:
-                        last_pt = pts[-1]
+                        done = finished_points(pts,datetime.now(BJ_TZ).strftime("%H:%M"))
+                        last_pt = done[-1] if done else pts[-1]
                         vwap = float(last_pt["vwap"] or 0)
                         cur_px = float(pos["price"] or last_pt["price"] or 0)
                         if vwap > 0 and cur_px > 0:
                             pos["live_vwap"] = round(vwap, 4)
                             pos["live_vwap_diff_pct"] = round((cur_px / vwap - 1.0) * 100.0, 2)
-                        elapsed = max(1, min(240, len(pts)))
+                        elapsed = max(1, min(240, len(done)))
                         avg_vol_5 = float(pos.get("avg_vol_5d") or 0)
-                        ref_vol = float(q.volume if q and q.volume > 0 else last_pt.get("cum_vol") or 0)
-                        if avg_vol_5 > 0 and ref_vol > 0:
-                            pos["live_vol_ratio"] = round(ref_vol / (avg_vol_5 * (elapsed / 240.0)), 2)
+                        ref_vol = float(last_pt.get("cum_vol") or 0)
+                        if done and mdata.get("trade_date") == bj_today() and pos.get('quote_time'):
+                            expected, _ = same_time(etf["symbol"],bj_today(),last_pt["time"])
+                            pos["volume_basis"] = "同期" if expected else "线性估算"
+                            if (expected or avg_vol_5 > 0) and ref_vol > 0:
+                                pos["live_vol_ratio"] = round(ref_vol / (expected or avg_vol_5 * elapsed / 240), 2)
+                        else:
+                            pos.pop('live_vwap_diff_pct',None)
+                            pos.pop('live_vwap',None)
                     intraday_series[etf["code"]] = {
                         "trade_date": mdata.get("trade_date", ""),
                         "prev_close": pos["prev_close"],
@@ -77,8 +113,8 @@ class RadarEngine:
                     log.debug("Intraday series fetch skipped for %s: %s", etf["code"], exc)
             etf_positions.append(pos)
 
-        # Compute horizontal relative-strength rank across the 3 ETFs
-        ranked = sorted(
+        # Keep cross-fund ranking out of the single-instrument view.
+        ranked = [] if points.enabled(self.watchlist) else sorted(
             [p for p in etf_positions if p.get("chg_pct") is not None],
             key=lambda x: float(x["chg_pct"]),
             reverse=True,
@@ -94,7 +130,7 @@ class RadarEngine:
                     p["day_rel_label"] = "居中"
 
         overseas_quotes = []
-        for o in self.watchlist["overseas"]:
+        for o in refs:
             q = quotes.get(o["symbol"])
             overseas_quotes.append(
                 {
@@ -175,7 +211,7 @@ class RadarEngine:
                     )
                     category = category_by_news_id.get(q_item["id"], cat)
                     hist = self.run_backtest(
-                        category=None if category == "general" else category,
+                        category=category,
                         etf_codes=q_item.get("matched_etfs") or None,
                     )
                     try:
@@ -226,7 +262,7 @@ class RadarEngine:
 
             if any(a.get("severity") in ("高", "中") for a in analyzed):
                 try:
-                    self.run_etf_judgments(refresh_intraday=False)
+                    self.run_etf_judgments()
                 except Exception as exc:
                     log.warning("Auto-refresh ETF judgments failed: %s", exc)
 
@@ -241,82 +277,114 @@ class RadarEngine:
                 "ai_calls_today": self.db.get_ai_calls_today(),
             }
 
-    def run_intraday_verify(self, checkpoint: str | None = None) -> list[dict[str, Any]]:
-        cp = checkpoint or datetime.now(BJ_TZ).strftime("%H:%M")
-        etf_syms = [e["symbol"] for e in self.watchlist["etfs"]]
-        quotes = self.market.fetch_quotes(etf_syms)
-        thresholds = self.watchlist.get("intraday_thresholds", {})
-        results: list[dict[str, Any]] = []
-
-        for etf in self.watchlist["etfs"]:
-            q = quotes.get(etf["symbol"])
-            if not q:
-                continue
-            pos = self.market.compute_position_metrics(etf, q)
-            minute_data = self.market.fetch_intraday_minutes(etf["symbol"])
-            verdict = judge_intraday_signal(
-                etf_cfg=etf,
-                quote=q,
-                minute_data=minute_data,
-                avg_vol_5d=float(pos.get("avg_vol_5d") or 0.0),
-                thresholds=thresholds,
-                checkpoint=cp,
+    def _inputs(self, code=None):
+        etfs, refs = self._symbols(code)
+        quotes = self.market.fetch_quotes([e["symbol"] for e in etfs + refs])
+        snap = self.snapshot_market(quotes=quotes, code=code)
+        if not any(p.get("price") for p in snap["etf_positions"]):
+            raise RuntimeError("行情不可用")
+        at = datetime.now(BJ_TZ)
+        notes, checks = {}, {}
+        for cfg, p in zip(etfs, snap["etf_positions"]):
+            code = p["code"]
+            result = optional(
+                check_now,
+                self.market,
+                cfg,
+                quotes.get(cfg["symbol"]),
+                p,
+                at,
+                self.watchlist.get("intraday_thresholds", {}),
             )
-            self.db.save_intraday_check(verdict)
-            results.append(verdict)
+            chk, note = result or (None, "有效分时数据不足")
+            notes[code] = note
+            if chk:
+                self.db.save_intraday_check(chk)
+                checks[code] = chk
+        return snap, at, checks, notes
 
-        actionable = [r for r in results if r["verdict"] in ("走通", "放弃")]
-        if actionable:
-            summary = "\n".join(f"- {r['etf_code']} {r['etf_name']} [{r['verdict']}]：{r['reason']}" for r in results)
-            self.notifier.send(f"盘中剧本验证（{cp}）", summary)
-        return results
+    def run_intraday_verify(self, checkpoint=None):
+        return list(self._inputs(self.focus_code())[2].values())
 
-    def run_etf_judgments(self, checkpoint: str | None = None, refresh_intraday: bool = True) -> dict[str, Any]:
-        cp = checkpoint or datetime.now(BJ_TZ).strftime("%H:%M")
-        today = bj_today()
-        checks = self.run_intraday_verify(checkpoint=cp) if refresh_intraday else self.db.recent_intraday_checks(6)
-        snap = self.snapshot_market()
-        bt = self.run_backtest()
-        recent = self.db.recent_analyses(12)
-        res = self.analyzer.synthesize_etf_judgments(
-            trade_date=today,
-            checkpoint=cp,
-            session_tag=snap["session"],
-            etf_positions=snap["etf_positions"],
-            intraday_checks=checks,
-            overseas_quotes=snap["overseas_quotes"],
-            recent_analyses=recent,
-            history_summary=bt.get("summary_by_etf", {}),
-        )
-        self.db.save_etf_judgments(
-            trade_date=today,
-            checkpoint=cp,
-            market_tone=res.get("market_tone", ""),
-            judgments=res.get("judgments", []),
-            model=res.get("model", ""),
-        )
-        return {
-            "trade_date": today,
-            "checkpoint": cp,
-            "market_tone": res.get("market_tone", ""),
-            "judgments": self.db.get_etf_judgments(),
-            "checks": checks,
-        }
+    def judgments(self):
+        now = datetime.now(BJ_TZ)
+        rows = self.db.get_etf_judgments()
+        if points.enabled(self.watchlist):
+            codes = {e["code"] for e in self.watchlist["etfs"]}
+            rows = [j for j in rows if j["etf_code"] in codes and (j.get("research") or {}).get("points")]
+        return [dict(j, stale=stale_reason(j, now)) for j in rows]
+
+    def run_etf_judgments(self, checkpoint=None, refresh_intraday=True, mode="quick", *, code=None):
+        if mode not in ("quick", "deep"):
+            raise ValueError("未知研判模式")
+        if not self._judging.acquire(blocking=False):
+            raise BlockingIOError("研判正在进行")
+        try:
+            single = points.enabled(self.watchlist)
+            if single:
+                code = self.focus_code(code)
+            elif code is not None:
+                raise ValueError("需要单只研判模式")
+            snap, at, checks, notes = self._inputs(code) if single else self._inputs()
+            contexts = evidence(self, mode, snap, at, checks, notes)
+            from . import intent, ladder, paper
+            staged = not single and self.watchlist.get("rotation_policy") == ladder.POLICY
+            if single:
+                if len(contexts) != 1 or contexts[0]["code"] != code:
+                    raise ValueError("研判对象不一致")
+                points.prepare(contexts[0], at)
+            if mode == "deep" and (single or staged or self.analyzer.can_call_ai()):
+                optional(intent.enrich, at, contexts)
+            if staged:
+                book = paper.prepare(self, at, contexts, mode)
+            res = self.analyzer.synthesize_etf_judgments(at, contexts, mode)
+            if staged:
+                paper.finalize(contexts, res["judgments"], book)
+            day, cp = at.date().isoformat(), at.strftime("%H:%M")
+            self.db.save_etf_judgments(
+                day,
+                cp,
+                res["market_tone"],
+                res["judgments"],
+                res["model"],
+                mode=mode,
+                snapshots={s["code"]: s for s in contexts},
+                as_of=at.isoformat(),
+            )
+            return dict(
+                trade_date=day,
+                checkpoint=cp,
+                market_tone=res["market_tone"],
+                judgments=[j for j in self.judgments() if not single or j["etf_code"] == code],
+                checks=list(checks.values()),
+            )
+        finally:
+            self._judging.release()
+
+    def records(self):
+        now = datetime.now(BJ_TZ)
+        return {e['code']: self.db.memory(e['code'],now,limit=20,include_milestones=True, single=points.enabled(self.watchlist))['recent']
+                for e in self.watchlist['etfs']}
 
     def run_premarket_brief(self) -> dict[str, Any]:
         today = bj_today()
-        snap = self.snapshot_market()
-        recent = self.db.recent_analyses(limit=8)
+        code = self.focus_code()
+        snap = self.snapshot_market(code=code)
+        recent = latest_events(self.db, datetime.now(BJ_TZ))
+        if code:
+            recent = [a for a in recent if code in (a.get("matched_etfs") or [])]
+        recent = recent[:8]
         body = self.analyzer.build_premarket_brief(
             trade_date=today,
             etf_positions=snap["etf_positions"],
             overseas_quotes=snap["overseas_quotes"],
             recent_analyses=recent,
         )
-        title = f"{today} 盘前剧本与赔率简报"
-        self.db.save_brief(today, "premarket", title, body, meta={"as_of_bj": snap["as_of_bj"]})
+        title = f"{today} {code} 盘前观察" if code else f"{today} 盘前剧本与赔率简报"
+        self.db.save_brief(today, f"premarket-{code}" if code else "premarket", title, body,
+                           meta={"as_of_bj": snap["as_of_bj"]})
         try:
-            self.run_etf_judgments(checkpoint="08:45", refresh_intraday=False)
+            self.run_etf_judgments(checkpoint="08:45", refresh_intraday=False, code=code)
         except Exception:
             pass
         self.notifier.send(title, body)
@@ -325,6 +393,13 @@ class RadarEngine:
     def run_review_backfill(self) -> dict[str, Any]:
         updated = backfill_review_ledger(self.db, self.market, self.watchlist)
         return {"updated": updated}
+
+
+def _scheduled_rows(engine):
+    rows = engine.judgments()
+    if points.enabled(engine.watchlist):
+        return sorted(rows, key=lambda j: j.get("as_of", ""), reverse=True)[:1]
+    return rows
 
 
 def start_scheduler(engine: RadarEngine, stop_event: threading.Event) -> threading.Thread:
@@ -363,14 +438,34 @@ def start_scheduler(engine: RadarEngine, stop_event: threading.Event) -> threadi
                         done_slots.add(f"{day}:premarket")
                         log.info("Premarket brief generated for %s", day)
 
-                    # Intraday verification + unified judgment checkpoints: 09:35, 10:00, 14:40
-                    for cp, end_cp in (("09:35", "09:42"), ("10:00", "10:07"), ("14:40", "14:47")):
+                    # Keep the 30-minute active-session expiry aligned with refreshes.
+                    for cp, end_cp in (("09:35", "09:42"), ("10:00", "10:07"), ("10:30", "10:37"),
+                                       ("11:00","11:07"), ("11:30","11:37"), ("13:01","13:08"),
+                                       ("13:30","13:37"), ("14:00","14:07"), ("14:30","14:37"), ("14:40", "14:47")):
                         slot = f"{day}:verify:{cp}"
                         if cp <= hhmm <= end_cp and slot not in done_slots:
-                            engine.run_etf_judgments(checkpoint=cp, refresh_intraday=True)
+                            already_fresh = any(j.get('as_of') and not j['stale'] and
+                                     (now_bj - datetime.fromisoformat(j['as_of'])).total_seconds()<300
+                                     for j in _scheduled_rows(engine))
+                            if not already_fresh:
+                                engine.run_etf_judgments(checkpoint=cp, refresh_intraday=True)
                             done_slots.add(slot)
                             log.info("Intraday verify + ETF judgments completed for %s %s", day, cp)
 
+                    if '15:05' <= hhmm <= '15:45' and f"{day}:deep" not in done_slots:
+                        if not any(j.get('trade_date')==day and j.get('mode')=='deep' and j['checkpoint']>='15:00'
+                                   for j in _scheduled_rows(engine)):
+                            engine.run_etf_judgments(mode='deep')
+                        done_slots.add(f"{day}:deep")
+                    # A second close review can incorporate the evening seat disclosures.
+                    if "23:50" <= hhmm <= "23:59" and f"{day}:intent" not in done_slots:
+                        if (points.enabled(engine.watchlist) or engine.watchlist.get("rotation_policy") == "staged-v1"
+                                or engine.analyzer.can_call_ai()) and not any(
+                            j.get("trade_date") == day and j.get("mode") == "deep"
+                            and j["checkpoint"] >= "23:50" for j in _scheduled_rows(engine)
+                        ):
+                            engine.run_etf_judgments(mode="deep")
+                        done_slots.add(f"{day}:intent")
                     # 15:15 post-market review ledger backfill
                     if "15:15" <= hhmm <= "15:40" and f"{day}:review" not in done_slots:
                         engine.run_review_backfill()

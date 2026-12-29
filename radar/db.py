@@ -9,6 +9,8 @@ from pathlib import Path
 from typing import Any
 
 from .config import BJ_TZ
+from .research import completed, outcomes
+from .intent import previous
 
 
 def bj_today() -> str:
@@ -126,6 +128,13 @@ class RadarDB:
                 updated_at REAL NOT NULL
             );
 
+            CREATE TABLE IF NOT EXISTS judgment_history (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                code TEXT NOT NULL, as_of TEXT NOT NULL, mode TEXT NOT NULL,
+                model TEXT NOT NULL, snapshot TEXT NOT NULL, result TEXT NOT NULL,
+                realized TEXT NOT NULL DEFAULT '{}'
+            );
+            CREATE INDEX IF NOT EXISTS idx_history_code ON judgment_history(code, as_of DESC);
             CREATE TABLE IF NOT EXISTS etf_judgments (
                 etf_code TEXT PRIMARY KEY,
                 trade_date TEXT NOT NULL,
@@ -283,7 +292,9 @@ class RadarDB:
     def get_open_reviews(self) -> list[dict[str, Any]]:
         with self._lock:
             rows = self._conn.execute(
-                "SELECT * FROM review_ledger WHERE t5_pct IS NULL ORDER BY event_date DESC LIMIT 100"
+                """SELECT r.*, n.fetched_at,n.published_at,a.created_at FROM review_ledger r
+                   JOIN event_analyses a ON r.analysis_id=a.id JOIN news_events n ON a.news_id=n.id
+                   WHERE r.t5_pct IS NULL ORDER BY r.event_date"""
             ).fetchall()
         return [dict(r) for r in rows]
 
@@ -385,7 +396,7 @@ class RadarDB:
             rows = self._conn.execute(
                 """
                 SELECT a.*, n.source, n.title AS news_title, n.summary AS news_summary,
-                       n.url AS news_url, n.published_at, n.session_tag, n.matched_etfs, n.rule_score
+                       n.url AS news_url, n.published_at, n.fetched_at, n.session_tag, n.matched_etfs, n.rule_score
                 FROM event_analyses a
                 JOIN news_events n ON n.id = a.news_id
                 ORDER BY a.created_at DESC
@@ -435,13 +446,33 @@ class RadarDB:
         market_tone: str,
         judgments: list[dict[str, Any]],
         model: str = "",
+        mode: str = "quick",
+        snapshots: dict | None = None,
+        as_of: str | None = None,
     ) -> None:
         now = time.time()
-        with self._lock:
+        with self._lock, self._conn:
             for j in judgments:
                 code = str(j.get("code") or "").strip()
                 if not code:
                     continue
+                if as_of and snapshots is not None:
+                    latest = self._conn.execute(
+                        "SELECT as_of FROM judgment_history WHERE code=? ORDER BY as_of DESC LIMIT 1", (code,)
+                    ).fetchone()
+                    if latest and latest[0] >= as_of:
+                        continue
+                    self._conn.execute(
+                        "INSERT INTO judgment_history(code,as_of,mode,model,snapshot,result) VALUES(?,?,?,?,?,?)",
+                        (
+                            code,
+                            as_of,
+                            mode,
+                            j.get("engine", model),
+                            json.dumps(snapshots[code], ensure_ascii=False, allow_nan=False),
+                            json.dumps(j, ensure_ascii=False, allow_nan=False),
+                        ),
+                    )
                 self._conn.execute(
                     """
                     INSERT INTO etf_judgments (
@@ -474,16 +505,187 @@ class RadarDB:
                         str(j.get("reason_tape") or "")[:120],
                         str(j.get("next_trigger") or "")[:140],
                         str(market_tone or "")[:140],
-                        model,
+                        j.get("engine", model),
                         now,
                     ),
                 )
             self._conn.commit()
 
+    def paper_before(self, day):
+        from .ladder import CODES, POLICY
+
+        with self._lock:
+            row = self._conn.execute(
+                """SELECT json_extract(snapshot,'$.paper') FROM judgment_history
+                   WHERE code=? AND mode='deep' AND as_of<?
+                     AND json_extract(snapshot,'$.paper.policy')=?
+                   ORDER BY as_of DESC,id DESC LIMIT 1""", (CODES[0], day, POLICY)
+            ).fetchone()
+        return json.loads(row[0]) if row else None
+
     def get_etf_judgments(self) -> list[dict[str, Any]]:
         with self._lock:
             rows = self._conn.execute("SELECT * FROM etf_judgments ORDER BY etf_code ASC").fetchall()
-        return [dict(r) for r in rows]
+            result = []
+            for row in rows:
+                rec = dict(row)
+                last = self._conn.execute(
+                    "SELECT * FROM judgment_history WHERE code=? ORDER BY as_of DESC,id DESC LIMIT 1",
+                    (row["etf_code"],),
+                ).fetchone()
+                if last:
+                    rec.update(json.loads(last["result"]), as_of=last["as_of"], mode=last["mode"])
+                result.append(rec)
+        return result
+
+    def settle(self, code, bars, at):
+        bars = completed(bars, at)
+        if not bars:
+            return
+        with self._lock, self._conn:
+            rows = self._conn.execute(
+                """SELECT id,as_of,json_extract(snapshot,'$.price') AS price FROM judgment_history
+                                      WHERE code=? AND as_of<? AND json_extract(realized,'$."120"') IS NULL
+                                      AND coalesce(json_extract(realized,'$.through'),'') < ?""",
+                (code, at.isoformat(), bars[-1].date),
+            ).fetchall()
+            for r in rows:
+                base = r["price"]
+                if not base:
+                    continue
+                realized = outcomes(bars, datetime.fromisoformat(r["as_of"]), base)
+                if realized:
+                    self._conn.execute(
+                        "UPDATE judgment_history SET realized=? WHERE id=?", (json.dumps(realized), r["id"])
+                    )
+
+    def memory(self, code, at, signature=None, limit=5, include_milestones=False, *, single=False):
+        # Re-evaluation at a past cutoff must never expose subsequent outcomes.
+        with self._lock:
+            # Keep older sessions reachable even if many intraday calls were made.
+            ids = [
+                r[0]
+                for r in self._conn.execute(
+                    "SELECT id FROM judgment_history WHERE code=? AND as_of<? ORDER BY as_of DESC LIMIT ?",
+                    (code, at.isoformat(), max(64, limit) if signature else max(1, limit)),
+                )
+            ]
+            if signature:
+                ids.extend(
+                    r[0]
+                    for r in self._conn.execute(
+                        """
+                    SELECT max(id) FROM judgment_history WHERE code=? AND as_of<?
+                    GROUP BY substr(as_of,1,10) ORDER BY substr(as_of,1,10) DESC LIMIT 252""",
+                        (code, at.isoformat()),
+                    )
+                )
+                ids.extend(
+                    r[0] for r in self._conn.execute(
+                        """SELECT max(id) FROM judgment_history WHERE code=? AND as_of<? AND mode='deep'
+                           AND substr(as_of,12,5)>='15:00' AND json_extract(result,'$.research.intent') IS NOT NULL
+                           GROUP BY substr(as_of,1,10) ORDER BY substr(as_of,1,10) DESC LIMIT 5""",
+                        (code, at.date().isoformat()),
+                    )
+                )
+                ids.extend(
+                    r[0] for r in self._conn.execute(
+                        """SELECT max(id) FROM judgment_history WHERE code=? AND as_of<?
+                           AND substr(as_of,12,5)>='15:00'
+                           AND json_extract(snapshot,'$.closing.day')=substr(as_of,1,10)
+                           GROUP BY substr(as_of,1,10) ORDER BY substr(as_of,1,10) DESC LIMIT 10""",
+                        (code, at.date().isoformat()),
+                    )
+                )
+            elif include_milestones:
+                for horizon in ("5", "20", "120"):
+                    row = self._conn.execute(
+                        """
+                        SELECT id FROM judgment_history WHERE code=? AND as_of<?
+                        AND json_extract(realized,?) IS NOT NULL
+                        ORDER BY as_of DESC LIMIT 1""",
+                        (code, at.isoformat(), f'$."{horizon}"'),
+                    ).fetchone()
+                    if row and row[0] not in ids:
+                        ids.append(row[0])
+            if not ids:
+                return dict(recent=[], similar=[], deep=None, unit_ref=None, intents=[], observations=[])
+            marks = ",".join("?" for _ in ids)
+            rows = self._conn.execute(
+                """SELECT as_of,mode,model,realized,
+                json_extract(snapshot,'$.price') price, json_extract(snapshot,'$.units') units,
+                json_extract(snapshot,'$.price_day') price_day, json_extract(snapshot,'$.signature') signature,
+                json_extract(result,'$.horizons') horizons, json_extract(result,'$.partial_fallback') partial,
+                json_extract(result,'$.facts') facts,
+                json_extract(snapshot,'$.closing') closing,
+                json_extract(result,'$.research.intent') intent,
+                json_type(result,'$.research.points') point_type,
+                CASE WHEN mode='deep' THEN json_extract(result,'$.research') END research
+                FROM judgment_history WHERE id IN ("""
+                + marks
+                + ") ORDER BY as_of DESC,id DESC",
+                ids,
+            ).fetchall()
+        recent, matches, deep, unit_ref = [], [], None, None
+        intents, observations = {}, {}
+        for row in rows:
+            d = row["as_of"][:10]
+            if row["closing"] and row["as_of"][11:16] >= "15:00" and d < at.date().isoformat():
+                observed = json.loads(row["closing"])
+                if observed["day"] == d and len(observations) < 10:
+                    observations.setdefault(d, observed)
+            # Keep historical market observations, never reuse the old account's decisions.
+            if single and row["point_type"] != "object":
+                continue
+            pnl = json.loads(row["realized"])
+            horizons = json.loads(row["horizons"])
+            short = horizons["short"]
+            if pnl.get("through", "") > at.date().isoformat() or (
+                pnl.get("through") == at.date().isoformat() and at.hour < 15
+            ):
+                pnl = {}
+            item = dict(
+                as_of=row["as_of"],
+                mode=row["mode"],
+                price=row["price"],
+                model=row["model"],
+                partial_fallback=bool(row["partial"]),
+                stance=short["action"],
+                reason=short["reason"],
+                trigger=short["trigger"],
+                horizons=horizons,
+                realized=pnl,
+                facts=json.loads(row["facts"] or "{}"),
+            )
+            if row["intent"] and row["mode"] == "deep" and row["price"]:
+                idea = json.loads(row["intent"])
+                item["intent"] = idea
+                if len(intents) < 5 and row["as_of"][11:16] >= "15:00" and row["as_of"][:10] < at.date().isoformat():
+                    intents.setdefault(row["as_of"][:10], previous(idea, row["as_of"], row["price"]))
+            if len(recent) < limit or include_milestones:
+                recent.append(item)
+            if deep is None and row["mode"] == "deep":
+                deep = dict(
+                    as_of=row["as_of"],
+                    horizons=horizons,
+                    model=row["model"],
+                    research=json.loads(row["research"] or "{}"),
+                )
+            if (not unit_ref and row["units"] and row["closing"] and row["price_day"] == d
+                    and row["as_of"][11:16] >= "15:00" and d < at.date().isoformat()):
+                unit_ref = (row["price_day"], row["units"])
+            sig = json.loads(row["signature"]) if row["signature"] else None
+            if signature and sig and len(sig) == len(signature) and "5" in pnl:
+                distance = sum((a - b) ** 2 for a, b in zip(signature, sig)) ** 0.5
+                if distance <= 2:
+                    matches.append((distance, item))
+            if not signature and not include_milestones and len(recent) >= limit:
+                break
+        unique = {}
+        for _, item in sorted(matches, key=lambda pair: pair[0]):
+            unique.setdefault(item["realized"]["first"], item)
+        return dict(recent=recent, similar=list(unique.values())[:4], deep=deep, unit_ref=unit_ref, intents=list(intents.values()),
+                    observations=list(observations.values()))
 
     def stats_summary(self) -> dict[str, Any]:
         with self._lock:

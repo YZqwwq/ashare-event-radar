@@ -7,6 +7,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 from urllib.parse import parse_qs, urlparse
 
+from . import points
 from .service import RadarEngine
 
 log = logging.getLogger("ashare_radar.web")
@@ -625,6 +626,30 @@ th { font-size: 11.5px; font-weight: 600; color: var(--ink-3); border-bottom: 1p
   .workspace::before, .btn, .cat-item,
   .market-outlook, .watch-row[aria-pressed="true"] { -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
+.cycles { display: flex; gap: 4px; align-items: stretch; margin: 16px -6px 0; }
+.cycles button { flex: 1; text-align:left; min-width: 0; padding: 6px; border-radius: 9px; }
+.cycles button:hover, .cycles button:focus-visible { background: #78788012; }
+.cycles small, .run-meta { color: var(--ink-3); font-size: 11px; }
+.cycles b { display:block; font-size:clamp(12px,1vw,14px); margin-top: 3px; font-weight: 620; }
+.run-meta { margin-top: 7px; display:flex; flex-wrap:wrap; gap:6px 12px; align-items:baseline; }
+.run-meta button { font-weight:600; color:var(--ink-1); font-size:12px; }
+#study { width:min(610px,calc(100% - 20px)); padding:0; max-height:90dvh; border:1px solid var(--border);
+  background:var(--surface); color:var(--ink-1); border-radius:22px; box-shadow:0 16px 64px #12121929; }
+#study::backdrop { background:#19192235; backdrop-filter:blur(5px); }
+#study header { position:sticky; top:0; background:var(--surface); border-bottom:1px solid var(--border); padding:18px 22px; }
+#study header h2 { font-size:17px; }
+#study header button { font-size:14px; font-weight:600; }
+#study article { padding: 4px clamp(16px,3vw,24px) 24px; font-size:14px; line-height:1.7; overflow-wrap:anywhere; }
+#study article h3 { margin:18px 0 6px; font-size:15px; }
+#study article p { margin: 6px 0; }
+#study .dim { color:var(--ink-3); font-size:12px; }
+#study .period {padding:12px 0; border-bottom:1px solid var(--border-subtle);}
+#study .period b {font-size:17px;margin-right:12px;}
+#study summary, .past-call summary { font-weight:600; padding-block: 9px; }
+#study details, .past-call { border-top:1px solid var(--border-subtle); margin-top:10px; }
+.past-call { font-size:13px; padding: 5px 2px; line-height:1.8; }
+.past-call p {margin-bottom:7px;}
+@media(max-width:480px){#study{border-radius:16px;} .cycles b{font-size:14px;}}
 """
 
 
@@ -693,6 +718,7 @@ DASHBOARD_JS = r"""(() => {
       <summary><time>${esc(time)}</time><span>${headline}</span></summary><p>${esc(detail)}</p>
     </details>`;
     if (tab === 'history') {
+      const decisions = (ov.history?.[selected] || []).slice(0,2).map(pastCall);
       const checks = (ov.intraday_checks || []).filter(c => String(c.etf_code) === selected);
       const reviews = (ov.reviews || []).filter(r => String(r.etf_code) === selected && r.t1_pct != null);
       const rows = checks.slice(0, 3).map(c => item(
@@ -703,9 +729,9 @@ DASHBOARD_JS = r"""(() => {
       if (reviews.length) {
         const r = reviews[0];
         rows.push(item(String(r.event_date || '').slice(5, 10), esc(r.outcome || '事件复盘') +
-          `<span class="outcome">次日 ${fmtPct(r.t1_pct)}</span>`, r.headline));
+          `<span class="outcome">首日 ${fmtPct(r.t1_pct)}</span>`, r.headline));
       }
-      host.innerHTML = rows.join('') || '<div class="empty-tip">暂无该 ETF 的复盘记录</div>';
+      host.innerHTML = decisions.concat(rows).join('') || '<div class="empty-tip">暂无该 ETF 的复盘记录</div>';
       return;
     }
     const events = dedupEvents(matchedEvents(ov.analyses || [], selected));
@@ -811,26 +837,8 @@ DASHBOARD_JS = r"""(() => {
     }
   });
 
-  function buildFallbackJudgment(p, chk) {
-    if (!(p.price > 0) || !chk) {
-      return {
-        stance: '待更新', stance_tone: 'wait',
-        one_liner: '暂未取得完整判断。', next_trigger: '更新判断后再查看。',
-      };
-    }
-    const verdict = chk.verdict;
-    const crowded = Boolean(p.crowded);
-    const low = p.percentile_120d != null && Number(p.percentile_120d) <= 30;
-    return {
-      trade_date: chk.trade_date, checkpoint: chk.checkpoint,
-      stance: verdict === '走通' ? '剧本走通' : (crowded ? '警惕追高' : (low ? '等待企稳' : '观望等待')),
-      stance_tone: verdict === '走通' ? 'go' : (crowded ? 'stop' : 'wait'),
-      one_liner: crowded ? '短期涨幅偏大，警惕盘中兑现' : (low ? '位置偏低，等待资金回流企稳' : '多空拉锯，暂未形成有效趋势'),
-      reason_news: '可从雷达菜单更新判断。',
-      reason_odds: crowded ? '短期涨多偏拥挤，追高性价比差。' : (low ? '处于近期低位，反弹赔率尚可。' : '处于中位区间，位置优势一般。'),
-      reason_tape: verdict === '走通' ? '放量站稳均价上方，承接明确。' : '持续弱于均价，资金承接不足。',
-      next_trigger: '站回均价并放量企稳再看，走弱则放弃。',
-    };
+  function buildFallbackJudgment() {
+    return {stance:'待更新',stance_tone:'wait',one_liner:'暂无完整判断。',next_trigger:'可从雷达菜单运行分析。'};
   }
 
   function renderFullEventRow(a) {
@@ -848,7 +856,7 @@ DASHBOARD_JS = r"""(() => {
       </summary>
       <div class="ev-body">
         <p class="ev-summary">${esc(a.summary_md || a.news_summary || '')}</p>
-        ${a.invalidation_rule ? `<div class="ev-inv"><b>盘中证伪条件：</b>${esc(a.invalidation_rule)}</div>` : ''}
+        ${a.invalidation_rule ? `<div class="ev-inv"><b>验证条件　</b>${esc(a.invalidation_rule)}</div>` : ''}
         <div class="ev-src">原文：${esc(a.news_title)} · 来源 ${esc(a.source)} · ${esc(a.session_tag)}</div>
       </div>
     </details>`;
@@ -1012,6 +1020,15 @@ DASHBOARD_JS = r"""(() => {
   function overseasSummary(position, quotes) {
     const linked = linkedQuotes(position, quotes).filter(q => q.price > 0 && Number.isFinite(q.chg_pct));
     if (!linked.length) return '';
+    const paired = linked.filter(q=>q.history?.next_session_corr!=null);
+    if (paired.length) {
+      const clear = paired.filter(q=>Math.abs(q.history.next_session_corr)>=0.3);
+      if (!clear.length) return '海外走势与这只 ETF 近期联动较弱，参考有限。';
+      const signs=clear.map(q=>q.chg_pct*q.history.next_session_corr);
+      if (signs.every(v=>v>0)) return '有历史联动的海外标的表现偏利好，仍需本地行情确认。';
+      if (signs.every(v=>v<0)) return '有历史联动的海外标的表现偏利空，注意本地能否扛住压力。';
+      return '相关海外标的信号不一致，对这只 ETF 的影响尚不明确。';
+    }
     const rising = linked.filter(q => q.chg_pct > 0).length;
     const falling = linked.filter(q => q.chg_pct < 0).length;
     const direction = rising > linked.length / 2 ? '多数上涨' : falling > linked.length / 2 ? '多数下跌'
@@ -1061,11 +1078,11 @@ DASHBOARD_JS = r"""(() => {
     const market = ov.market;
     const positions = market.etf_positions || [];
     const rows = positions.map(p => {
-      const chk = (ov.intraday_checks || []).find(c => c.etf_code === p.code);
-      const j = (ov.judgments || []).find(j => j.etf_code === p.code) || buildFallbackJudgment(p, chk);
+      const chk = (ov.intraday_checks || []).find(c => c.etf_code === p.code && c.trade_date===String(market.as_of_bj || '').slice(0,10));
+      const j = (ov.judgments || []).find(j => j.etf_code === p.code) || buildFallbackJudgment();
       return { p, chk, j };
     });
-    const active = rows.find(row => String(row.p.code) === state.selected) || rows[0];
+    const active = rows.find(row => String(row.p.code) === (state.selected || ov.focus_code)) || rows[0];
     state.selected = active ? String(active.p.code) : null;
     const list = document.getElementById('etf-stream');
     list.innerHTML = rows.map(({ p, j }) => {
@@ -1073,13 +1090,192 @@ DASHBOARD_JS = r"""(() => {
       return `<button type="button" class="watch-row" data-code="${esc(p.code)}" aria-pressed="${String(p.code) === state.selected}">
         <span class="watch-name">${esc(name)}</span>
         <span class="watch-price">${priceText(p.price)}</span>
-        <span class="signal ${toneClass(j.stance_tone)}">${esc(j.stance)}</span>
+        <span class="signal ${toneClass(j.stale?'wait':j.stance_tone)}">${esc(j.stale?'待更新':j.stance)}</span>
         ${fmtPct(p.chg_pct)}
       </button>`;
     }).join('') || '<div class="empty-tip">暂无自选标的</div>';
     renderMarkets(market);
     renderSecurity(ov, active);
     renderHighlights();
+  }
+
+  const horizons = [['short','短期'],['medium','中期'],['long','长期']];
+  const stampOf = value => String(value || '').slice(5,16).replace('T',' ');
+  const modeName = row => (row.mode === 'deep' ? '详细' : '快速') + (row.model === 'rule-fallback' ? ' · 规则' : row.partial_fallback ? ' · 部分规则' : ' · AI');
+  const point = n => n == null ? '—' : (n>0?'+':'') + Number(n).toFixed(2) + ' 个百分点';
+
+  const fundName = c => ({"588170":"科创半导体","159507":"通信","159050":"机器人","现金":"现金"})[c] || "未知";
+  function intentText(i,code) {
+    const cash = i.target === "现金" ? "继续空仓" : "模拟买入"+fundName(i.target);
+    const held = i.from_held === code ? "持有" :
+      i.from_held === "现金" ? "退出" : "换到"+fundName(i.from_held);
+    if (!i.discipline) return "空仓时"+cash+"　持有"+fundName(code)+"时"+held;
+    const exit = i.discipline.exits.includes(code);
+    const choice = exit ? "支撑失效，退出至现金" : i.from_held === code ? "继续持有" : "持满 5 日后"+held;
+    return "空仓时"+cash+"　已持有"+fundName(code)+"则"+choice;
+  }
+  function movingAverageText(i, key) {
+    const points = i.swing.closes;
+    const last = points.at(-1)[key], prior = points.at(-2)[key];
+    const direction = last > prior ? "上行" : last < prior ? "下行" : "走平";
+    return (key === "ma5" ? "5" : "10")+" 日线"+direction+" "+Number(last).toFixed(4);
+  }
+  function flowText(t) {
+    return String(t || "").replace(/\bstretched\b/g,"短期涨幅过快").replace(/\bsupported\b/g,"趋势获确认")
+      .replace(/\bintact\b/g,"趋势仍在").replace(/\bbroken\b/g,"趋势转弱");
+  }
+  function flowStudy(i,code,historical) {
+    if (!i) return "";
+    const rows = i.board?.rows || [];
+    const averages = i.swing?.closes?.at(-1);
+    const trend = averages ? '<p><b>'+esc(i.flow?"模型判断 · "+i.phase:i.phase)+'</b>　截至 '+esc(averages.day)+'</p>'+
+      ["ma5","ma10"].map(key=>'<p>'+esc(movingAverageText(i,key))+
+        '　<span class="dim">较前日 '+fmtPct(i.swing.slope_pct[key]["1"])+
+        '　近 3 日 '+fmtPct(i.swing.slope_pct[key]["3"])+'</span></p>').join("") : "";
+    const state = i.regime;
+    const rate = v => v == null ? "—" : esc(Number(v).toFixed(2))+"%";
+    const mult = v => v == null ? "对比样本不足" : "为近期中位数的 "+esc(v)+" 倍";
+    const cycle = state ? "<p><b>"+esc(state.stage)+"</b>　沪深 300 "+esc(state.market.stage)+"</p>"+
+      "<p>"+esc(state.reason)+"</p><details><summary>换手与资金假设</summary>"+
+      "<p>基金换手 "+rate(i.capital?.turnover_pct)+"　"+mult(state.turnover_multiple)+"</p>"+
+      "<p>成分股换手中位数 "+rate(i.observed?.member_turnover_pct)+"　"+mult(state.member_multiple)+"</p>"+
+      "<p>前五大以外上涨占比 "+rate(state.outside_up_pct)+"　份额变化 "+fmtPct(i.capital?.units_change)+"</p>"+
+      "<p>"+esc(state.capital_note)+"</p>"+
+      (state.surge?"<p>"+(state.surge.streak > 1 ? esc(state.surge.start_day)+" 至 " : "")+
+        esc(state.surge.day)+" 普涨　距今 "+esc(state.surge.age)+" 个交易日，保留最后一日涨幅 "+rate(state.retained_pct)+"</p>":"")+
+      (state.previous_test?"<p>上次预期　"+esc(state.previous_test)+" · "+esc(state.verdict)+"</p>":"")+
+      "<p>待辨别　"+esc(state.hypothesis)+" / "+esc(state.alternative)+"</p>"+
+      "<p>下一收盘验证　"+esc(state.expectation)+"</p></details>" : "";
+    const flow = i.flow;
+    const review = flow ? "<p><b>"+esc(flow.status)+"</b>　"+esc(flow.reason)+"</p>"+
+      '<p class="dim">此前 4 日中有 '+esc(flow.prior_strength)+' 日相对强，'+esc(flow.resilient_days)+
+      ' 日逆市回升。可核实成分股的 '+esc(flow.breadth_days)+' 日中，'+esc(flow.prior_backing)+' 日有承接。</p>'+
+      (i.prior_test?"<p>上次条件　"+esc(i.prior_test)+"</p>":"")+
+      "<p><b>上次假设 · "+esc(flow.verdict)+"</b>　"+esc(flowText(i.revision))+"</p>" : "";
+    return "<h3>"+(historical?"历史推演":flow?"波段预案 · 5–10 个交易日":"下一交易日推演")+" · "+esc(stampOf(i.as_of))+"</h3>"+
+      "<p><b>"+esc(intentText(i,code))+"</b></p>"+cycle+review+trend+
+      "<p>当日 "+fmtPct(i.change)+"　成分股 "+esc(i.up)+" 涨 / "+esc(i.down)+" 跌　覆盖 "+esc(i.covered)+" 只</p>"+
+      "<p><b>"+esc(i.driver)+"</b>　"+esc(flowText(i.rotation))+"</p>"+
+      "<details><summary>模型的判断与反证</summary><p>"+esc(flowText(i.thesis))+"</p>"+
+      "<p>反证　"+esc(flowText(i.counter))+"</p>"+
+      (i.review?"<p>"+esc(stampOf(i.review.as_of))+" 预计"+(i.review.horizon?"五日后":"次日")+esc(i.review.direction)+"，"+esc(i.review.session)+"收盘相对当时价格 "+fmtPct(i.review.actual)+(i.review.matched==null?"":i.review.matched?"，方向一致":"，方向不符")+"</p>":"")+
+      (flow?"":"<p>变化　"+esc(flowText(i.revision))+"</p>")+"</details><p>验证　"+esc(flowText(i.test))+"</p>"+
+      (rows.length?"<details><summary>成分股机构席位 · "+esc(i.board.day)+"</summary>"+
+        rows.map(x=>"<p>"+esc(x.name)+"　净额 "+esc(x.net_wan)+" 万元<br>"+esc(x.reason)+"</p>").join("")+
+        "<p class="+'"dim"'+">只覆盖上榜席位，重叠区间不能相加。</p></details>":"")+
+      (flow?'<p class="dim">普通换仓至少持有 5 个交易日。支撑失效可提前退回现金，当日不换入。卖出后等两个收盘再评估原标的。</p>':'')+
+      '<p class="dim">资金行为是推测。按一万元单账户模拟，最多两笔，不自动交易。</p>';
+  }
+  function pastCall(h) {
+    const pnl = h.realized || {};
+    return '<details class="past-call"><summary>' + esc(stampOf(h.as_of))+'　'+esc(h.stance)+'　'+esc(modeName(h))+'</summary>'+
+      (h.intent ? '<p>'+esc(h.intent.driver)+'　'+esc(h.intent.thesis)+'<br>'+esc(h.intent.rotation)+'</p>' : '')+
+      horizons.map(([k,name]) => '<p><b>'+name+'　'+esc(h.horizons[k].action)+'</b>　'+esc(h.horizons[k].reason)+'<br>重评条件　'+esc(h.horizons[k].trigger)+'</p>').join('')+
+      '参考价 '+esc(h.price)+'　'+(pnl.first ? '自 '+esc(pnl.first)+' 起，收盘相对参考价' : '等待首个完整交易日')+
+      '<p>'+[1,5,20,120].map(n => n+' 日 '+fmtPct(pnl[n])).join('　')+'</p>'+
+      (pnl.first ? '截至 '+esc(pnl.through)+'　期间最高 '+fmtPct(pnl.best)+'　最低 '+fmtPct(pnl.worst) : '')+
+      '</details>';
+  }
+
+  function cycles(j) {
+    if (!j.horizons) return '';
+    if (j.stale) return '<div class="run-meta"><button type="button" data-cycle="all" aria-haspopup="dialog">查看上次研判 ›</button></div>';
+    return '<div class="cycles">'+horizons.map(([k,name]) =>
+      '<button data-cycle="'+k+'" type="button" aria-haspopup="dialog"><small>'+name+'</small><b>'+esc(j.horizons[k].action)+'</b></button>'
+    ).join('')+'</div><div class="run-meta"><span>'+esc(modeName(j))+'　'+esc(stampOf(j.as_of))+
+      '</span><button type="button" data-cycle="all" aria-haspopup="dialog">查看研判 ›</button></div>';
+  }
+
+  const study = document.getElementById('study');
+  study.querySelector('button').addEventListener('click', () => study.close());
+  study.addEventListener('click', e => { if (e.target === study) study.close(); });
+  function pointStudy(p) {
+    if (!p) return '';
+    const range = p.low != null && p.high != null ?
+      '<p class="dim">此前 20 日收盘区间　'+priceText(p.low)+' – '+priceText(p.high)+'　截至 '+esc(p.through)+'</p>' : '';
+    const c = p.cycle;
+    const cycle = c ? '<h3>近月推演　'+esc(c.transition || c.state)+'</h3><p>'+esc(c.funds.text)+'</p><p>'+
+      esc(c.reaction.text)+'</p>'+(c.clearance ? '<p>'+esc(c.clearance)+'</p>' : '')+
+      (c.failures.length ? '<p class="dim">近期冲高回落　'+c.failures.map(x => esc(x.day.slice(5))).join('、')+'</p>' : '') : '';
+    return cycle+'<h3>买卖点判断</h3><p><b>买点　</b>'+esc(p.buy)+'</p><p><b>卖点　</b>'+esc(p.sell)+'</p>'+range;
+  }
+
+  function ladderStudy(info, code) {
+    if (!info) return '';
+    const a = info.account, f = info.evidence, o = a.pending;
+    const rows = [];
+    if (a.day) rows.push('截至 '+a.day+'　权益 '+a.equity.toFixed(2)+' 元　现金 '+a.cash.toFixed(2)+' 元');
+    rows.push(a.units ? a.code+'　'+a.units+' 份　已买 '+a.batches+' / '+info.max_batches+' 批　含费均价 '+(a.spent/a.units).toFixed(4)
+                      : '空仓');
+    if (a.units) rows.push('风险线 '+priceText(Math.max(a.anchor.first_cost,a.spent/a.units)*.92)+'　原支撑 '+priceText(a.anchor.low));
+    if (a.fill) rows.push('当日模拟成交　'+a.fill.reason+'　'+a.fill.code+'　'+a.fill.units+' 份 × '+priceText(a.fill.price));
+    if (a.note) rows.push(a.note);
+    if (f) {
+      const anchor = a.code === code ? a.anchor : f;
+      if (f.review && ((!a.code && f.low_zone) || (a.code === code && a.batches === 1 && info.max_batches > 1 && !f.upper))) {
+        const r = f.review;
+        rows.push(r.label+(r.test_day ? '　回踩 '+r.test_day : '')+'　'+r.why);
+      }
+      rows.push('参考价 '+priceText(anchor.target)+'　低位区上限 '+priceText(Math.min(f.cap,anchor.cap))+
+                '　成分股上涨 '+f.up_pct+'%');
+      rows.push('换手 '+(f.multiple == null ? '样本不足' : '为近期中位数的 '+f.multiple+' 倍')+
+                (f.seats ? '　上榜成分股中机构净买 '+f.seats.buy+' 只、净卖 '+f.seats.sell+' 只' :
+                  '　机构席位未知'));
+      if (o) rows.push('次日模拟　'+o.code+'　'+o.reason+
+        (o.side === '买' ? '　10:00 '+priceText(o.lower)+'–'+priceText(o.limit)+'　预算 '+o.percent+'%' : '　开盘卖出'));
+    }
+    return '<h3>分批模拟账户</h3>'+rows.map(t=>'<p>'+esc(t)+'</p>').join('');
+  }
+
+  function openStudy(p,j,selected) {
+    const r=j.research, t=r.trend, b=r.basket, f=b.earnings, a=r.analogs, chk=r.intraday;
+    const base=t.relative?.['20'], before=t.before20;
+    study.querySelector('h2').textContent = p.name + ' · ' + modeName(j);
+    const group = horizons.slice().sort(([x],[y]) => Number(y===selected)-Number(x===selected));
+    const values = group.map(([key,name])=>{
+      const h=j.horizons[key];
+      return '<div class="period"><b>'+name+'　'+esc(h.action)+'</b><span class="dim">'+esc(h.period)+'</span>'+(h.carried_from?'<div class="dim">沿用 '+esc(stampOf(h.carried_from))+' 详细分析</div>':'')+'<p>'+esc(h.reason)+'</p><div class="dim">重评条件　'+esc(h.trigger)+'</div></div>';
+    }).join('');
+    const biasTitle = key => key==='偏多'?'利好':key==='偏空'?'利空':'消息混合';
+    const reactions = Object.entries(r.reaction.summary).filter(([bias,row]) => bias!=='混合'||row.n).map(([bias,row]) => '<p>'+biasTitle(bias)+'　'+esc(row.n)+' 个交易日'+
+      (row.n?' · 首日平均 '+fmtPct(row.avg)+' · 对沪深 300 '+point(row.excess):'')+
+      (row.up_pct == null ? ' · 样本不足' : ' · 上涨占比 '+esc(row.up_pct)+'%')+'</p>').join('');
+    const related = r.overseas.map(q=>'<p>'+esc(q.name||q.symbol)+'　'+fmtPct(q.price ? q.chg_pct : null)+
+      (q.history ? '　后续交易日相关系数 '+esc(q.history.next_session_corr??'—')+'（'+esc(q.history.n)+' 组）':'　历史不足')+'</p>').join('');
+    const title = j.stale || r.data_note || '';
+    study.querySelector('article').innerHTML =
+      '<p class="dim">'+esc(stampOf(j.as_of))+'　'+esc(title)+'</p>'+
+      pointStudy(r.points)+ladderStudy(r.ladder,p.code)+flowStudy(r.intent || r.past_intent,p.code,Boolean(j.stale || !r.intent))+values+
+      '<h3>与上次相比</h3><p>'+esc(r.change)+'</p>'+
+      (r.changes?.length?'<p>'+esc(r.changes.join('，'))+'</p>':'')+
+      (r.review?'<p>'+esc(r.review)+'</p>':'')+
+      (r.previous?pastCall(r.previous):'')+
+      (r.dossier?'<details><summary>上次详细分析 · '+esc(stampOf(r.dossier.as_of))+'</summary><p>'+esc(r.dossier.review || r.dossier.horizons.long.reason)+'</p></details>':'')+
+      '<h3>走势与资金表现</h3><p>'+esc(t.phase || '历史不足')+'　沪深 300 · '+esc(r.benchmark.phase || '数据不足')+'</p>'+
+      (r.regime && !r.intent ? '<p>收盘观察　'+esc(r.regime.stage)+'　'+esc(r.regime.reason)+'</p>' : '')+
+      '<p>'+esc(r.flows.join('，'))+'</p>'+
+      (r.turnover_pct!=null ? '<p>基金换手 '+esc(r.turnover_pct)+'%　成分股换手中位数 '+
+        (b.member_turnover_pct!=null?esc(b.member_turnover_pct)+'%':'样本不足')+
+        '　覆盖 '+esc(b.turnover_covered??0)+' / '+esc(b.total??'—')+'</p>' : '')+
+      (chk ? '<p>'+esc(chk.checkpoint)+'　'+esc(chk.volume_basis)+'量比 '+esc(chk.vol_ratio)+'×　近 15 分钟 '+fmtPct(chk.path?.returns?.[15])+'</p>':'')+
+      (base ? '<p>近 20 日，大盘下跌的 '+esc(base.down_n)+' 天平均相对表现 '+point(base.down_excess)+'，上涨的 '+esc(base.up_n)+' 天平均相对表现 '+point(base.up_excess)+'</p>'+
+        '<p class="dim">前 20 日相对表现　下跌时 '+point(before.down_excess)+'　上涨时 '+point(before.up_excess)+'</p>':'')+
+      '<p class="dim">日线截至 '+esc(t.as_of || '—')+'　5 日 '+fmtPct(t.returns?.[5])+'　20 日 '+fmtPct(t.returns?.[20])+'　60 日 '+fmtPct(t.returns?.[60])+'</p>'+
+      '<h3>行业内部</h3>'+
+      (b.leaders ? '<p>'+esc(b.quote_day || b.as_of)+' 申赎清单覆盖 '+esc(b.covered)+' / '+esc(b.total)+' 只，'+esc(b.up)+' 涨、'+esc(b.down)+' 跌。前五只估算占比 '+esc(b.top5_weight)+'%，贡献 '+point(b.top5_contribution)+'</p>'+
+      '<p class="dim">'+esc(b.leaders.map(x=>x.name).join('、'))+'　正市盈率中位数 '+esc(b.median_positive_pe??'—')+'</p>':'<p>暂无足够的成分数据</p>')+
+      (f ? '<p>'+esc(f.period)+' 季报 · '+esc(f.count)+' 家成分公司营收同比中位数 '+fmtPct(f.revenue_yoy)+'，净利润同比中位数 '+fmtPct(f.profit_yoy)+'</p>':'')+
+      '<p>折溢价 '+fmtPct(r.premium_pct)+'　较上一交易日份额 '+fmtPct(r.units_change)+'</p>'+
+      '<h3>消息后的首个完整交易日</h3>'+reactions+
+      r.reaction.cases.map(c=>'<details><summary>'+esc(c.first)+'　'+biasTitle(c.direction)+'　'+esc(c.title)+'</summary>消息前 5 日 '+fmtPct(c.pre5)+'　首日相对大盘 '+point(c.excess)+'　开盘跳空 '+fmtPct(c.gap)+'　首日 '+fmtPct(c['1'])+'　3 日 '+fmtPct(c['3'])+'　5 日 '+fmtPct(c['5'])+'　10 日 '+fmtPct(c['10'])+'</details>').join('')+
+      '<details><summary>海外关联</summary><p>'+esc(overseasSummary(p,r.overseas))+'</p>'+related+'</details>'+
+      '<h3>相似行情与历史判断</h3>'+
+      (a.n!=null ? '<p>相似行情 '+esc(a.n)+' 次，后 5 日涨跌中位数 '+fmtPct(a.median_5d)+(a.positive_pct!=null?'，上涨占比 '+esc(a.positive_pct)+'%':'，样本不足以估计胜率')+'</p>':'<p>详细分析将重新查找相似行情</p>')+
+      (a.examples||[]).map(x=>esc(x.date)+'　'+fmtPct(x.after5)+'<br>').join('')+
+      (r.similar.length?r.similar.map(pastCall).join(''):'<p class="dim">暂无相似且已完成 5 日复盘的判断</p>')+
+      '<p class="dim">历史表现未扣交易费用，资金行为无法确认交易者身份。研究结果仅供参考。</p>';
+    study.showModal();
+    study.scrollTop=0;
   }
 
   function renderSecurity(ov, row) {
@@ -1093,25 +1289,39 @@ DASHBOARD_JS = r"""(() => {
     }
     const { p, j, chk } = row;
     const day = String(ov.market.as_of_bj || '').slice(0, 10);
-    const older = j.trade_date && j.trade_date !== day;
+    const older = j.stale || (j.trade_date && j.trade_date !== day);
     const stamp = [older ? j.trade_date : '', j.checkpoint].filter(Boolean).join(' ');
-    const diff = p.live_vwap_diff_pct ?? chk?.vwap_diff_pct;
-    const ratio = p.live_vol_ratio ?? chk?.vol_ratio;
+    const diff = p.live_vwap_diff_pct ?? (chk?.trade_date===day ? chk.vwap_diff_pct : null);
+    const ratio = p.live_vol_ratio ?? (chk?.trade_date===day ? chk.vol_ratio : null);
+    const points = j.research?.points;
     const reasons = [
+      ['买点', points?.buy],
+      ['卖点', points?.sell],
+      ['近月', points?.cycle?.transition || points?.cycle?.state],
+      ['资金变化', points?.cycle?.funds?.text],
+      ['消息反应', points?.cycle?.reaction?.count ? points.cycle.reaction.text : ''],
+      ['抛压', points?.cycle?.clearance],
+      ['换手', points?.turnover_multiple != null ? '为近期中位数的 '+points.turnover_multiple+' 倍' : ''],
+      ['资金', j.research?.ladder?.evidence ?
+        (j.research.ladder.evidence.multiple == null ? '换手样本不足' :
+         '换手为近期中位数的 '+j.research.ladder.evidence.multiple+' 倍') :
+        j.research?.intent?.swing ?
+        (j.research.intent.flow?.status || j.research.intent.phase)+" · "+movingAverageText(j.research.intent,"ma5")+"，"+movingAverageText(j.research.intent,"ma10") :
+        j.research?.intent?.thesis],
       ['消息', j.reason_news],
       ['位置', j.reason_odds],
       ['盘面', j.reason_tape],
-      ['海外', overseasSummary(p, ov.market.overseas_quotes || [])],
+      ['海外', overseasSummary(p, j.research?.overseas || ov.market.overseas_quotes || [])],
     ].filter(([, text]) => text);
     host.innerHTML = `<article class="focus-pane">
       <div class="instrument">
         <h2>${esc(p.name)} <small>${esc(p.code)}</small></h2>
         <div class="quote"><b>${priceText(p.price)}</b> ${fmtPct(p.chg_pct)}</div>
         <div class="verdict">
-          ${older ? `<div class="judged">上次判断　${esc(stamp)}</div>` : ''}
+          ${older ? `<div class="judged">${esc(j.stale || '上次判断')}　${esc(stamp)}</div>` : ''}
           <div class="reason-host">
             <button type="button" class="stance" aria-controls="evidence" aria-expanded="false"
-              aria-label="${esc(j.stance)}，查看判断依据">${esc(j.stance)}</button>
+              aria-label="${esc(j.stale?'待更新':j.stance)}，查看判断依据">${esc(j.stale?'待更新':j.stance)}</button>
             <section class="evidence" id="evidence" aria-label="判断依据" hidden>
               <div class="section-head">
                 <h2>判断依据</h2><span class="judged">${esc(stamp)}</span>
@@ -1122,18 +1332,25 @@ DASHBOARD_JS = r"""(() => {
               ${j.next_trigger ? `<div class="trigger-line"><strong>接下来</strong><span>${esc(j.next_trigger)}</span></div>` : ''}
             </section>
           </div>
-          <p>${esc(j.one_liner)}</p>
+          <p>${esc(j.stale?'上次判断为「'+j.stance+'」':j.one_liner)}</p>
+          ${j.research?.intent && !older ? '<button class="text-link" type="button" data-cycle="all" aria-haspopup="dialog">'+(j.research.intent.flow?"波段预案":"次日预案")+'　'+esc(intentText(j.research.intent,p.code))+' ›</button>' : ''}
+          ${j.research?.ladder && !older ? '<button class="text-link" type="button" data-cycle="all" aria-haspopup="dialog">分批模拟　'+
+            esc(j.research.ladder.account.code ? j.research.ladder.account.code+' · '+j.research.ladder.account.batches+'/'+j.research.ladder.max_batches+' 批' : '空仓')+' ›</button>' : ''}
+          ${cycles(j)}
         </div>
       </div>
       <div class="chart-block">
         <div id="trend" class="trend"></div>
         <details class="metrics"${state.detailed ? ' open' : ''}>
           <summary>更多行情</summary>
-          <div>${stamp && !older ? `<span>判断时间 ${esc(stamp)}</span>` : ''}<span>10 日涨跌 ${fmtPct(p.ret_10d_pct)}</span><span>较均价 ${fmtPct(diff)}</span><span>量比 ${ratio == null ? '—' : Number(ratio).toFixed(2) + '×'}</span></div>
+          <div>${stamp && !older ? `<span>判断时间 ${esc(stamp)}</span>` : ''}<span>10 日涨跌 ${fmtPct(p.ret_10d_pct)}</span><span>较均价 ${fmtPct(diff)}</span><span>${esc(p.volume_basis || "")}量比 ${ratio == null ? '—' : Number(ratio).toFixed(2) + '×'}</span></div>
         </details>
       </div>
     </article>`;
     bindReasons(host);
+    if (j.horizons) {
+      host.querySelectorAll('[data-cycle]').forEach(btn=>btn.addEventListener('click',()=>openStudy(p,j,btn.dataset.cycle)));
+    }
     const series = ov.market.intraday_series?.[p.code];
     renderTrend(series, state.detailed, p.chg_pct, day);
     const metrics = host.querySelector('.metrics');
@@ -1168,8 +1385,8 @@ DASHBOARD_JS = r"""(() => {
 
     renderQuotes(ov);
 
-    const latestBrief = (ov.briefs || [])[0];
-    const firstJ = (ov.judgments || [])[0];
+    const latestBrief = (ov.briefs || []).find(b=>!ov.focus_code || b.kind==='premarket-'+state.selected);
+    const firstJ = (ov.judgments || []).find(j=>j.etf_code===state.selected);
     const toneText = (firstJ && firstJ.market_tone)
       || (latestBrief ? (latestBrief.body_md || '').split('\n')[0].slice(0, 60) : '暂无综合判断。');
     document.getElementById('tone-tag').textContent = ov.market.session || '观察中';
@@ -1187,7 +1404,8 @@ DASHBOARD_JS = r"""(() => {
 
   function renderEvents() {
     if (!state.ov) return;
-    const allEvents = state.ov.analyses || [];
+    const allEvents = state.ov.focus_code
+      ? matchedEvents(state.ov.analyses || [], state.selected) : state.ov.analyses || [];
     const importantEvents = allEvents.filter(a => a.severity === '高' || a.severity === '中');
 
     const shownEvents = dedupEvents(state.onlyImportant ? importantEvents : allEvents);
@@ -1198,18 +1416,21 @@ DASHBOARD_JS = r"""(() => {
   }
 
   function renderHistory(ov, bt) {
-    const sum = (bt && bt.summary_by_etf) || {};
+    const list = ov.history?.[state.selected] || [];
+    document.getElementById('ledger').innerHTML = list.map(pastCall).join('') || '<p>尚无判断记录</p>';
+    const stats = bt?.summary_by_etf || {};
+    const sum = ov.focus_code ? (stats[state.selected] ? {[state.selected]:stats[state.selected]} : {}) : stats;
     document.getElementById('backtest-wrap').innerHTML = Object.keys(sum).length
       ? `<table><tr><th>ETF</th><th>样本</th><th>开盘跳空均值</th><th>T+1均值</th><th>T+3均值</th><th>T+5均值</th><th>T+1胜率</th><th>T+5胜率</th><th>高开回落率</th></tr>` +
         Object.entries(sum).map(([code, s]) =>
           `<tr><td><b>${esc(code)}</b> ${esc(s.name)}</td><td>${esc(s.sample_count)}</td>` +
           `<td>${fmtPct(s.avg_open_gap_pct)}</td><td>${fmtPct(s.avg_t1_pct)}</td><td>${fmtPct(s.avg_t3_pct)}</td><td>${fmtPct(s.avg_t5_pct)}</td>` +
-          `<td>${esc(s.t1_win_rate_pct)}%</td><td>${esc(s.t5_win_rate_pct)}%</td>` +
-          `<td>${s.high_open_fade_rate_pct == null ? '—' : esc(s.high_open_fade_rate_pct) + '%'}</td></tr>`
+          `<td>${(s.sample_count >= 10 ? esc(s.t1_win_rate_pct)+'%' : '样本不足')}</td><td>${(s.sample_count >= 10 ? esc(s.t5_win_rate_pct)+'%' : '样本不足')}</td>` +
+          `<td>${s.high_open_samples < 10 || s.high_open_fade_rate_pct == null ? '—' : esc(s.high_open_fade_rate_pct) + '%'}</td></tr>`
         ).join('') + `</table>`
       : '<div class="empty-tip">暂无回测统计</div>';
 
-    const checks = ov.intraday_checks || [];
+    const checks = (ov.intraday_checks || []).filter(r=>!ov.focus_code || r.etf_code===state.selected);
     document.getElementById('checks-wrap').innerHTML = checks.length
       ? `<table><tr><th>日期</th><th>时点</th><th>ETF</th><th>开盘</th><th>现涨跌</th><th>较均价</th><th>量比</th><th>结论</th><th>说明</th></tr>` +
         checks.slice(0, 15).map(c =>
@@ -1221,7 +1442,7 @@ DASHBOARD_JS = r"""(() => {
         ).join('') + `</table>`
       : '<div class="empty-tip">暂无盘中验证记录</div>';
 
-    const reviews = ov.reviews || [];
+    const reviews = (ov.reviews || []).filter(r=>!ov.focus_code || r.etf_code===state.selected);
     document.getElementById('reviews-wrap').innerHTML = reviews.length
       ? `<table><tr><th>日期</th><th>ETF</th><th>方向</th><th>事件定性</th><th>T+1</th><th>T+3</th><th>T+5</th><th>复盘</th></tr>` +
         reviews.slice(0, 20).map(r =>
@@ -1236,7 +1457,7 @@ DASHBOARD_JS = r"""(() => {
   let loading = false;
 
   function canRefreshQuotes() {
-    if (document.hidden || actions.open) return false;
+    if (document.hidden || actions.open || study.open) return false;
     // Do not replace a chart being inspected, an expanded article or a focused control.
     return !document.querySelector('.minute-picker:focus, .crosshair:not([hidden]), .cat-item[open], .insight[open], .evidence:not([hidden]), #security :focus-visible, .watch-row:focus-visible');
   }
@@ -1287,12 +1508,15 @@ DASHBOARD_JS = r"""(() => {
     showToast(`正在执行：${label}…`);
     try {
       const r = await fetch(BASE + path, { method: 'POST', credentials: 'same-origin' });
+      if (r.status === 409) throw Error('已有研判正在进行');
       if (!r.ok) throw Error(`HTTP ${r.status}`);
       const d = await r.json();
       if (path === '/api/scan') {
         showToast(`扫描完成：抓 ${d.fetched_raw} 条，新研判 ${d.analyzed_count} 条`);
-      } else if (path === '/api/verify') {
-        showToast('已结合最新分时与事件刷新 3 只基金综合判断');
+      } else if (path.startsWith('/api/verify')) {
+        const fallback = d.judgments.some(j=>j.model==='rule-fallback'||j.partial_fallback);
+        showToast(label+'完成'+(fallback?'，部分或全部采用规则判断':''));
+
       } else if (path === '/api/premarket') {
         showToast('盘前简报与综合判断已更新');
       } else {
@@ -1319,7 +1543,8 @@ DASHBOARD_JS = r"""(() => {
     if (state.expanded) switchTab(state.tab, false);
     if (state.selected === choice.dataset.code) return;
     state.selected = choice.dataset.code;
-    renderWatchlist(state.ov);
+    state.briefOpen = false;
+    renderAll();
     watchlist.querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true });
   });
   document.getElementById('tone-brief-btn').addEventListener('click', () => {
@@ -1337,7 +1562,14 @@ DASHBOARD_JS = r"""(() => {
   }
   document.getElementById('filter-imp').addEventListener('click', () => setEventFilter(true));
   document.getElementById('filter-all').addEventListener('click', () => setEventFilter(false));
-  document.getElementById('btn-judge')?.addEventListener('click', e => trigger('/api/verify', e.currentTarget, '更新综合判断'));
+  function analyzeSelected(mode, button) {
+    if (!state.selected || !state.ov) return showToast('请先选择一只基金');
+    const query = new URLSearchParams({mode});
+    if (state.ov.focus_code) query.set('code',state.selected);
+    return trigger('/api/verify?'+query, button, state.selected+(mode==='deep'?' 详细分析':' 快速分析'));
+  }
+  document.getElementById('btn-deep')?.addEventListener('click', e => analyzeSelected('deep', e.currentTarget));
+  document.getElementById('btn-judge')?.addEventListener('click', e => analyzeSelected('quick', e.currentTarget));
   document.getElementById('btn-scan')?.addEventListener('click', e => trigger('/api/scan', e.currentTarget, '扫描快讯'));
   document.getElementById('btn-premarket')?.addEventListener('click', e => trigger('/api/premarket', e.currentTarget, '更新盘前简报'));
   document.getElementById('btn-refresh')?.addEventListener('click', () => { showToast('正在刷新…'); loadAll(); });
@@ -1381,7 +1613,8 @@ def render_dashboard_html(base: str = "") -> str:
       <summary aria-label="雷达操作"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.65"/><circle cx="12" cy="12" r="1.65"/><circle cx="19" cy="12" r="1.65"/></svg></summary>
       <div class="actions-list">
         <button type="button" id="btn-refresh">刷新行情</button>
-        <button type="button" id="btn-judge">更新判断</button>
+        <button type="button" id="btn-judge">快速分析</button>
+        <button type="button" id="btn-deep">详细分析</button>
         <button type="button" id="btn-scan">扫描快讯</button>
       </div>
     </details>
@@ -1435,15 +1668,21 @@ def render_dashboard_html(base: str = "") -> str:
         <div class="scroll-page" data-panel="history" hidden>
           <div class="sheet">
             <div class="sec-head">
-              <h2 class="sec-title">3 年历史同类事件统计</h2>
-              <span class="sec-sub">上市不满 3 年自动衔接底层代理标的</span>
+              <h2 class="sec-title">当前 ETF · 近期判断与到期复盘</h2>
+            </div>
+            <div id="ledger"></div>
+          </div>
+          <div class="sheet">
+            <div class="sec-head">
+              <h2 class="sec-title">历史事件样本</h2>
+              <span class="sec-sub">缺失历史使用代理标的，事件日期后的首个交易日为第 1 日</span>
             </div>
             <div class="table-wrap" id="backtest-wrap"></div>
           </div>
 
           <div class="sheet">
             <div class="sec-head">
-              <h2 class="sec-title">盘中验证历史（09:35 / 10:00 / 14:40）</h2>
+              <h2 class="sec-title">盘中验证历史</h2>
               <span class="sec-sub">结合开盘跳空、均价线与量比判定</span>
             </div>
             <div class="table-wrap" id="checks-wrap"></div>
@@ -1451,7 +1690,7 @@ def render_dashboard_html(base: str = "") -> str:
 
           <div class="sheet">
             <div class="sec-head">
-              <h2 class="sec-title">赛后复盘账本</h2>
+              <h2 class="sec-title">事件复盘账本</h2>
               <span class="sec-sub">盘后自动回填 T+1 / T+3 / T+5 真实收益</span>
             </div>
             <div class="table-wrap" id="reviews-wrap"></div>
@@ -1468,6 +1707,10 @@ def render_dashboard_html(base: str = "") -> str:
   </section>
 </main>
 
+<dialog id="study" aria-label="周期研判">
+  <header class="section-head"><h2>周期研判</h2><button type="button">关闭</button></header>
+  <article></article>
+</dialog>
 <div id="toast-bar" class="toast-bar" role="status" hidden></div>
 <script src="{clean_base}/app.js" defer></script>
 </body>
@@ -1523,7 +1766,9 @@ def create_server(engine: RadarEngine) -> ThreadingHTTPServer:
                     {
                         "market": engine.snapshot_market(include_intraday=True),
                         "stats": engine.db.stats_summary(),
-                        "judgments": engine.db.get_etf_judgments(),
+                        "focus_code": engine.focus_code(),
+                        "judgments": engine.judgments(),
+                        "history": engine.records(),
                         "analyses": engine.db.recent_analyses(25),
                         "intraday_checks": engine.db.recent_intraday_checks(20),
                         "briefs": engine.db.recent_briefs(5),
@@ -1545,7 +1790,16 @@ def create_server(engine: RadarEngine) -> ThreadingHTTPServer:
                     self._send_json(HTTPStatus.OK, engine.run_news_scan(include_official=True, max_ai_items=3))
                     return
                 if parsed.path in ("/api/verify", "/api/judge"):
-                    self._send_json(HTTPStatus.OK, engine.run_etf_judgments(refresh_intraday=True))
+                    query = parse_qs(parsed.query, keep_blank_values=True)
+                    modes, codes = query.get("mode", ["quick"]), query.get("code", [None])
+                    if len(modes) != 1 or modes[0] not in ("quick", "deep") or len(codes) != 1:
+                        self._send_json(HTTPStatus.BAD_REQUEST, {"error": "invalid parameters"})
+                        return
+                    if codes[0] is not None and (not points.enabled(engine.watchlist)
+                            or codes[0] not in {e["code"] for e in engine.watchlist["etfs"]}):
+                        self._send_json(HTTPStatus.BAD_REQUEST, {"error": "invalid fund"})
+                        return
+                    self._send_json(HTTPStatus.OK, engine.run_etf_judgments(mode=modes[0], code=codes[0]))
                     return
                 if parsed.path == "/api/premarket":
                     self._send_json(HTTPStatus.OK, engine.run_premarket_brief())
@@ -1554,6 +1808,8 @@ def create_server(engine: RadarEngine) -> ThreadingHTTPServer:
                     self._send_json(HTTPStatus.OK, engine.run_review_backfill())
                     return
                 self._send_json(HTTPStatus.NOT_FOUND, {"error": "Not found"})
+            except BlockingIOError:
+                self._send_json(HTTPStatus.CONFLICT, {"error":"busy"})
             except Exception as exc:
                 log.exception("POST %s failed", parsed.path)
                 self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"error": str(exc)})

@@ -6,6 +6,7 @@ from typing import Any
 from .config import BJ_TZ
 from .db import RadarDB
 from .market import LiveQuote, MarketClient
+from .research import completed, intraday_path, known_at, outcomes
 
 
 def judge_intraday_signal(
@@ -37,7 +38,11 @@ def judge_intraday_signal(
     # Note: Tencent minute volume is in shares or lots depending on security; normalize via quote.volume if needed
     ref_vol = quote.volume if quote.volume > 0 else cum_vol
     expected_so_far = avg_vol_5d * (elapsed_mins / 240.0) if avg_vol_5d > 0 else 0.0
-    vol_ratio = round(ref_vol / expected_so_far, 2) if expected_so_far > 0 else 1.0
+    same = minute_data.get("same_time")
+    if same:
+        ref_vol = cum_vol
+        expected_so_far = same
+    vol_ratio = round(ref_vol / expected_so_far, 2) if expected_so_far > 0 else 0.0
 
     chase_warn = float(thresholds.get("high_open_chase_warn_pct", 2.5))
     abort_gap = float(thresholds.get("high_open_abort_pct", 4.0))
@@ -46,7 +51,7 @@ def judge_intraday_signal(
 
     above_vwap = vwap_diff_pct >= -0.08
     above_open = cur_px >= open_px * 0.999 if open_px > 0 else True
-    strong_vol = vol_ratio >= min_vol
+    strong_vol = vol_ratio >= min_vol and (bool(same) or "same_time" not in minute_data)
 
     if open_gap_pct >= abort_gap and (not above_open or not above_vwap):
         verdict = "放弃"
@@ -80,6 +85,9 @@ def judge_intraday_signal(
         "vwap_diff_pct": vwap_diff_pct,
         "vol_ratio": vol_ratio,
         "verdict": verdict,
+        "volume_basis": "同期" if same else "线性估算",
+        "same_time_days": minute_data.get("days", 0),
+        "path": intraday_path(points),
         "reason": reason,
         "raw": {
             "price": cur_px,
@@ -100,19 +108,17 @@ def backfill_review_ledger(db: RadarDB, market: MarketClient, watchlist: dict[st
         cfg = etf_map.get(row["etf_code"])
         if not cfg:
             continue
-        bars = market.fetch_daily_bars(cfg["symbol"])
-        if not bars:
+        now = datetime.now(BJ_TZ)
+        bars = completed(market.fetch_daily_bars(cfg["symbol"]), now)
+        stamp = known_at(row)
+        if not stamp:
             continue
-        ev_date = row["event_date"]
-        idx = next((i for i, b in enumerate(bars) if b.date >= ev_date), None)
-        if idx is None or idx == 0:
+        realized = outcomes(bars, stamp, windows=(1,3,5))
+        if not realized:
+            if bars and stamp.date().isoformat() >= bars[-1].date and row.get("t1_pct") is not None:
+                db.update_review_metrics(int(row["id"]),None,None,None,"待验证")
             continue
-        base = float(row["entry_ref_price"]) if row.get("entry_ref_price") else bars[idx - 1].close
-        if base <= 0:
-            continue
-        t1 = round((bars[idx].close / base - 1.0) * 100.0, 2) if idx < len(bars) else None
-        t3 = round((bars[idx + 2].close / base - 1.0) * 100.0, 2) if idx + 2 < len(bars) else None
-        t5 = round((bars[idx + 4].close / base - 1.0) * 100.0, 2) if idx + 4 < len(bars) else None
+        t1,t3,t5 = (realized.get(k) for k in ("1","3","5"))
         direction = row.get("direction", "观望")
         ref_ret = t3 if t3 is not None else t1
         if ref_ret is None:

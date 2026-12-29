@@ -5,8 +5,10 @@ import statistics
 import time
 import urllib.request
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Any
 
+from .config import BJ_TZ
 
 USER_AGENT = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
 
@@ -33,8 +35,12 @@ class LiveQuote:
     low: float
     chg_pct: float
     volume: float
-    turnover: float
+    turnover: float | None  # % of tradable shares, not transaction amount
     updated_at: str
+    pe: float | None = None
+    units: int | None = None
+    iopv: float | None = None
+    amount_wan: float | None = None
 
 
 class MarketClient:
@@ -75,10 +81,24 @@ class MarketClient:
                 chg_pct = float(parts[32] or 0)
                 high = float(parts[33] or 0)
                 low = float(parts[34] or 0)
-                turnover = float(parts[37] or 0)
             except ValueError:
                 continue
+            def metric(i, parts=parts):
+                try:
+                    v = float(parts[i])
+                    return v if 0 < v < 1e14 else None
+                except (IndexError, ValueError):
+                    return None
+            etf = len(parts) > 61 and parts[61] == "ETF"
+            units = int(metric(72) or 0) if etf else None
+            turnover = metric(38)
+            # ETF volumes are quoted in lots. Quarantine inconsistent denominators.
+            if etf and (not units or not turnover or not 0 < volume
+                        or abs(volume * 10000 / units - turnover) > .02):
+                units = turnover = None
             out[sym] = LiveQuote(
+                pe=metric(39), units=units, amount_wan=metric(37),
+                iopv=metric(78) if etf and metric(78) and abs(metric(78) - price) < price*.2 else None,
                 symbol=sym,
                 code=parts[2],
                 name=parts[1],
@@ -97,7 +117,9 @@ class MarketClient:
     def fetch_daily_bars(self, symbol: str, start: str = "2023-01-01", ttl_sec: int = 1800) -> list[DailyBar]:
         now = time.time()
         cached = self._daily_cache.get(symbol)
-        if cached and now - cached[0] < ttl_sec:
+        if (cached and now - cached[0] < ttl_sec and
+                datetime.fromtimestamp(cached[0], BJ_TZ).date() == datetime.now(BJ_TZ).date() and
+                not (datetime.now(BJ_TZ).hour >= 15 > datetime.fromtimestamp(cached[0], BJ_TZ).hour)):
             return cached[1]
         url = f"https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param={symbol},day,{start},2030-12-31,1200,qfq"
         data = json.loads(self._fetch_bytes(url).decode("utf-8", "replace"))
@@ -120,7 +142,8 @@ class MarketClient:
                 )
             except (TypeError, ValueError):
                 continue
-        bars.sort(key=lambda b: b.date)
+        valid = {b.date:b for b in bars if min(b.open,b.close,b.low,b.high)>0 and b.volume>=0}
+        bars = [valid[k] for k in sorted(valid)]
         self._daily_cache[symbol] = (now, bars)
         return bars
 
@@ -145,9 +168,13 @@ class MarketClient:
                 continue
             try:
                 hhmm = parts[0]
+                if not ("0930" <= hhmm <= "1130" or "1300" <= hhmm <= "1500"):
+                    continue
                 price = float(parts[1])
                 cum_vol = float(parts[2])
                 cum_amt = float(parts[3])
+                if price<=0 or cum_vol < prev_cum_vol or (points and points[-1]["time"] >= hhmm):
+                    continue
                 raw_vwap = (cum_amt / cum_vol) if cum_vol > 0 else price
                 # Tencent minute volume is typically reported in 100-share lots while amount is in RMB
                 if price > 0 and raw_vwap > price * 20:
@@ -177,7 +204,19 @@ class MarketClient:
         quote: LiveQuote | None,
         crowded_10d_pct: float = 8.0,
     ) -> dict[str, Any]:
-        bars = self.fetch_daily_bars(etf_cfg["symbol"])
+        now = datetime.now(BJ_TZ)
+        day = now.date().isoformat()
+        bars = [b for b in self.fetch_daily_bars(etf_cfg["symbol"]) if b.date <= day]
+        prior = [b for b in bars if b.date < day]
+        live = bool(quote and quote.price > 0 and quote.updated_at[:8] == day.replace("-", "")
+                    and now.strftime("%H:%M") >= "09:30")
+        if not live:
+            quote = None
+            bars = prior
+        else:
+            # A cached intraday daily bar can predate the current high/low.
+            bars = prior + [DailyBar(day, quote.open, quote.price, max(quote.high,quote.price),
+                                    quote.low if quote.low>0 else quote.price, quote.volume)]
         cur_price = quote.price if quote and quote.price > 0 else (bars[-1].close if bars else 0.0)
         prev_close = quote.prev_close if quote and quote.prev_close > 0 else (bars[-2].close if len(bars) >= 2 else cur_price)
 
@@ -201,8 +240,8 @@ class MarketClient:
         )
         dist_high_20 = round((cur_price / high_20 - 1.0) * 100.0, 2) if high_20 > 0 else 0.0
         avg_vol_5 = (
-            round(sum(b.volume for b in bars[-5:]) / min(5, len(bars)), 1)
-            if bars
+            round(sum(b.volume for b in prior[-5:]) / min(5, len(prior)), 1)
+            if prior
             else 0.0
         )
         ret_5d = ret_n(5)
@@ -239,6 +278,12 @@ class MarketClient:
             "crowded": crowded,
             "position_label": position_label,
             "bars_count": len(bars),
+            "price_day": day if live else (prior[-1].date if prior else None),
+            "quote_time": quote.updated_at if live else None,
+            "units": quote.units if live else None,
+            "turnover_pct": quote.turnover if live else None,
+            "amount_wan": quote.amount_wan if live else None,
+            "premium_pct": round(100*(cur_price / quote.iopv - 1), 2) if live and quote.iopv else None,
         }
 
     def evaluate_playbook_history(
@@ -258,11 +303,9 @@ class MarketClient:
             if (not category or ev.get("category") == category)
             and (not target_codes or any(c in ev.get("themes", []) for c in target_codes))
         ]
-        if not events and category:
-            events = [
-                ev for ev in playbook if not target_codes or any(c in ev.get("themes", []) for c in target_codes)
-            ]
-
+        now = datetime.now(BJ_TZ)
+        cutoff = now.date().isoformat()
+        # The hand-written dates have no publication hour. Use the next session only.
         series_cache: dict[str, tuple[str, list[DailyBar]]] = {}
 
         def get_series_for_event(code: str, ev_date: str) -> tuple[str, list[DailyBar]]:
@@ -292,8 +335,10 @@ class MarketClient:
                 src_label, bars = get_series_for_event(code, ev_date)
                 if len(bars) < 10:
                     continue
-                idx = next((i for i, b in enumerate(bars) if b.date >= ev_date), None)
-                if idx is None or idx == 0 or idx + 5 >= len(bars):
+                idx = next((i for i, b in enumerate(bars) if b.date > ev_date), None)
+                if idx is None or idx == 0 or idx + 4 >= len(bars):
+                    continue
+                if bars[idx + 4].date >= cutoff:
                     continue
                 prev_c = bars[idx - 1].close
                 if prev_c <= 0:
@@ -344,10 +389,10 @@ class MarketClient:
                 "avg_t1_pct": round(statistics.mean(bucket["t1"]), 2),
                 "avg_t3_pct": round(statistics.mean(bucket["t3"]), 2),
                 "avg_t5_pct": round(statistics.mean(bucket["t5"]), 2),
-                "t1_win_rate_pct": round(sum(1 for x in bucket["t1"] if x > 0) / n * 100.0, 1),
-                "t5_win_rate_pct": round(sum(1 for x in bucket["t5"] if x > 0) / n * 100.0, 1),
+                "t1_win_rate_pct": round(sum(1 for x in bucket["t1"] if x > 0) / n * 100.0, 1) if n >= 10 else None,
+                "t5_win_rate_pct": round(sum(1 for x in bucket["t5"] if x > 0) / n * 100.0, 1) if n >= 10 else None,
                 "high_open_fade_rate_pct": (
-                    round(sum(bucket["high_open_fade"]) / fade_n * 100.0, 1) if fade_n > 0 else None
+                    round(sum(bucket["high_open_fade"]) / fade_n * 100.0, 1) if fade_n >= 10 else None
                 ),
                 "high_open_samples": fade_n,
             }
