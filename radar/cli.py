@@ -36,8 +36,17 @@ def main() -> None:
     sub.add_parser("premarket", help="Generate pre-market briefing")
     sub.add_parser("review", help="Backfill T+1/T+3/T+5 review ledger")
 
+    sector = sub.add_parser("sectors", help="补齐行业资金和自选收盘观察")
+    sector.add_argument("--from-date", help="开始日期 YYYY-MM-DD，默认回补近 75 个自然日")
     args = parser.parse_args()
     settings = load_settings()
+    if args.cmd == "sectors":
+        from datetime import datetime
+        from .config import BJ_TZ
+        from .sector_book import SectorBook
+        book = SectorBook(settings.data_dir, [x["code"] for x in settings.load_watchlist()["etfs"]])
+        print(json.dumps(book.refresh(datetime.now(BJ_TZ), args.from_date), ensure_ascii=False, indent=2))
+        return
     engine = RadarEngine(settings)
 
     try:

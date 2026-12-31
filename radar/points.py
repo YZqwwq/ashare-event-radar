@@ -4,7 +4,7 @@ from __future__ import annotations
 from math import isfinite
 from statistics import median
 
-from . import cycle
+from . import cycle, tracking
 from .config import BJ_TZ
 from .research import long_trend
 
@@ -134,6 +134,7 @@ def prepare(s, at):
     p = s["points"] = assess(s, at)
     basket = s.get("basket") or {}
     cycle.apply(s, p, at, basket if p.get("spread") is not None else None)
+    tracking.apply(s, p, at)
     if p.get("cycle"):
         cycle.link_close(s, p["cycle"])
     for key in ("cycle_events", "cycle_volumes", "cycle_funds"):

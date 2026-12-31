@@ -319,6 +319,38 @@ h1 { font-size: 18px; letter-spacing: -.5px; font-weight: 730; }
   column-gap: clamp(18px, 2vw, 32px);
 }
 #security { display: contents; }
+#market-flow { grid-column:1/-1; border-bottom:1px solid var(--border); padding:0 0 14px; margin-bottom:6px;
+  color:var(--ink-2); line-height:1.65; font-size:13px; font-variant-numeric:tabular-nums; }
+#market-flow summary { cursor:pointer; }
+#market-flow > summary { display:flex; align-items:baseline; flex-wrap:wrap; gap:4px 18px; list-style:none; }
+#market-flow > summary::-webkit-details-marker { display:none; }
+#market-flow > summary::after { content:'查看全局 ›'; margin-left:auto; color:var(--ink-3); font-size:12px; }
+#market-flow[open] > summary::after { content:'收起'; }
+#market-flow strong { font-weight:680; font-size:16px; color:var(--ink-1); }
+#flow-brief { color:var(--ink-3); font-size:12px; }
+#flow-metrics { margin:16px 0; }
+#periods { margin:14px 0 8px; }
+#periods section > small { display:block; padding-top:8px; }
+#outlook-region { padding-top:6px; }
+#opportunity-grid { padding:6px 0 16px; }
+#opportunity-grid b { color:var(--ink-1); }
+#agenda-list a { color:var(--ink-2); text-underline-offset:3px; }
+#agenda { padding-bottom:18px; }
+.flow-columns { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr)); gap:10px 28px; }
+#market-flow h3 { font-size:14px; margin:0; }
+#market-flow p { margin:0; padding:9px 0; border-bottom:1px solid var(--border-subtle); overflow-wrap:anywhere; }
+#market-flow small { color:var(--ink-3); font-size:12px; }
+#market-flow details { margin:12px 0 0; }
+#flow-industries { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(245px,100%),1fr)); gap:0 20px; }
+#flow-industries b { margin-right:12px; }
+#flow-industries em { float:right; font-style:normal; color:var(--ink-3); }
+
+#directions { grid-column: 1/-1; font-size: 13px; padding-top: 14px; color: var(--ink-2); }
+#directions summary { cursor: pointer; line-height: 1.8; }
+#directions strong { color: var(--ink-1); font-size: 14px; margin-right: 14px; }
+#direction-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px,100%),1fr)); gap: 8px 24px; }
+#direction-list p { border-top: 1px solid var(--border); margin: 0; padding: 9px 0; line-height: 1.7; }
+#directions small { color: var(--ink-3); font-size: 12px; }
 .focus-pane { grid-column: 1/-1; }
 .research, .feed { min-width: 0; margin-top: 22px; }
 .research.expanded { grid-column: 1/-1; }
@@ -1197,7 +1229,18 @@ DASHBOARD_JS = r"""(() => {
     const cycle = c ? '<h3>近月推演　'+esc(c.transition || c.state)+'</h3><p>'+esc(c.funds.text)+'</p><p>'+
       esc(c.reaction.text)+'</p>'+(c.clearance ? '<p>'+esc(c.clearance)+'</p>' : '')+
       (c.failures.length ? '<p class="dim">近期冲高回落　'+c.failures.map(x => esc(x.day.slice(5))).join('、')+'</p>' : '') : '';
-    return cycle+'<h3>买卖点判断</h3><p><b>买点　</b>'+esc(p.buy)+'</p><p><b>卖点　</b>'+esc(p.sell)+'</p>'+range;
+    const t = p.tracking;
+    const tracking = t ? '<h3>行业跟踪　'+esc(t.level)+'</h3><p>'+esc(t.text)+'</p>'+
+      '<p>'+esc([t.thesis,t.change].filter(Boolean).join('，'))+'</p>'+
+      (t.next ? '<p>下次核对　'+esc(t.next)+'</p>' : '') : '';
+    const plan = t?.plan;
+    const more = plan ? '<p><b>主题卖压　</b>'+esc(plan.pressure.stage+' · '+plan.pressure.reason)+'</p>'+
+      (plan.event?'<p><b>待验证　</b>'+esc(plan.event.date.slice(5)+' '+plan.event.title+'　'+plan.expectation)+'</p>':'') : '';
+    const outlook = t?.outlook;
+    const period = outlook?.expectation ? '<h3>'+esc(outlook.phase.state)+' · 主题收益参考</h3>'+
+      [7,14].map(h=>'<p><b>'+h+' 天　</b>'+esc(analogText(outlook.expectation[h]))+'</p>').join('')+
+      '<p>'+esc(outlook.defense)+'</p>' : '';
+    return cycle+tracking+period+more+'<h3>买卖点判断</h3><p><b>买点　</b>'+esc(p.buy)+'</p><p><b>卖点　</b>'+esc(p.sell)+'</p>'+range;
   }
 
   function ladderStudy(info, code) {
@@ -1298,6 +1341,10 @@ DASHBOARD_JS = r"""(() => {
       ['买点', points?.buy],
       ['卖点', points?.sell],
       ['近月', points?.cycle?.transition || points?.cycle?.state],
+      ['收盘跟踪', points?.tracking?.level],
+      ['行业', points?.tracking?.text],
+      ['推演', points?.tracking?.thesis && [points.tracking.thesis, points.tracking.change].join('，')],
+      ['失效条件', ['提前观察','布局观察','买点候选'].includes(points?.tracking?.level) && points.tracking.invalidation],
       ['资金变化', points?.cycle?.funds?.text],
       ['消息反应', points?.cycle?.reaction?.count ? points.cycle.reaction.text : ''],
       ['抛压', points?.cycle?.clearance],
@@ -1379,11 +1426,133 @@ DASHBOARD_JS = r"""(() => {
     renderWatchlist(ov);
   }
 
+  function analogText(a) {
+    if (a?.median == null) return '相似记录 '+(a?.n || 0)+' 天，样本不足';
+    const pct = x => (x>0?'+':'')+x+'%';
+    return '历史中位数 '+pct(a.median)+'　中间一半 '+pct(a.low)+' 至 '+pct(a.high)+
+      '　上涨占比 '+a.positive+'%（'+a.n+' 天）';
+  }
+
+  function renderMarket(r) {
+    const el = id => document.getElementById(id);
+    const p = r?.panorama;
+    el('market-flow').hidden = !p;
+    if (!p) return;
+    const m = p.market, b = m.breadth, s = p.summary;
+    const label = k => k==='theme'?'ETF 主题':'申万行业';
+    const line = (head, body) => '<p><b>'+esc(head)+'</b><br><small>'+esc(body)+'</small></p>';
+    const flow = Object.entries(p.calls);
+    const calls = flow.filter(([,x])=>x.target).map(([,x])=>x.target);
+    const outlook = r.outlook;
+    el('flow-title').textContent = outlook?.phase.state || m.state;
+    el('flow-brief').textContent = r.day+' 收盘'+(b?'　'+b.up+' 涨　'+b.down+' 跌　中位数 '+b.median+'%':'');
+    el('flow-call').textContent = calls.length?'待验证　'+calls.join('、'):s.scenario;
+    el('outlook-region').hidden = !outlook;
+    if (outlook) {
+      const {phase,horizons,defense,check} = outlook;
+      el('flow-call').textContent = [7,14].map(h=>h+' 天观察　'+(horizons[h].picks[0]?.name || '暂无')).join('　');
+      el('phase-note').textContent = m.state+'　'+phase.reason+'。'+check+'。';
+      el('periods').innerHTML = [7,14].map(h=>{
+        const w = horizons[h], v = w.record;
+        const rows = w.picks.map(x=>line(x.name+'　'+x.role,
+          [analogText(x.estimate),'五日净申购 '+x.net+' 亿',x.event,x.risk && '风险参考 · '+x.risk].filter(Boolean).join('　')));
+        const record = v?.n ? '已到期首选 '+v.n+' 期，预估中位数平均 '+v.expected+'%，实际平均 '+v.realized+
+          '%，平均误差 '+v.error+' 个百分点' : '暂无到期的数值预期';
+        return '<section><h3>'+h+' 天　<small>至 '+esc(w.due)+'</small></h3>'+
+          (rows.join('') || '<p>暂无明确方向</p>')+'<small>'+esc(record)+'</small></section>';
+      }).join('');
+      el('defensive-flow').innerHTML = defense.map(x=>line(x.name+'　'+x.condition,
+        '五日净申购 '+x.net+' 亿，近三日涨跌 '+x.change+'%')).join('') || '暂无数据';
+    }
+    const plan = r.opportunities;
+    el('opportunity-grid').hidden = el('agenda').hidden = !plan;
+    if (plan) {
+      const lead = plan.watch.find(x=>x.label==='布局观察' && !x.cooled);
+      const alert = plan.watch.find(x=>x.label==='提前观察' && !x.cooled);
+      const signal = lead || alert;
+      if (!outlook && signal) el('flow-call').textContent = signal.label+'　'+signal.name;
+      const funding = x=>'五日净申购 '+x.net+' 亿，'+x.positive+'/'+x.covered+' 只净申购';
+      const event = x=>x.event?x.event.date.slice(5)+' '+x.event.title+' · '+x.event.check:'暂无已核实的近期日程';
+      el('op-active').innerHTML = plan.active.map(x=>
+        line(x.name+'　'+x.label,funding(x)+'。'+event(x))).join('') || '暂无持续走强的主题';
+      el('op-watch').innerHTML = plan.watch.map(x=>line(
+        x.name+'　'+x.label,
+        [x.branch+'方向，'+x.since.slice(5)+' 起关注',x.source+(x.cooled?'已降温':'尚未确认退潮'),
+         funding(x),'风险参考 · '+x.pressure.reason,
+         x.pressure.ratio!=null && '下跌成交压力为此前的 '+x.pressure.ratio.toFixed(2)+' 倍', x.check!==x.pressure.reason && x.check, event(x)].filter(Boolean).join('　')
+      )).join('') || '暂无满足条件的方向';
+      el('op-watch').innerHTML += plan.ended.map(x=>line(x.name+'　结束观察',x.reason)).join('');
+      const next = plan.calendar.find(x=>x.days>0 && !x.hint);
+      el('agenda-title').textContent = '预期日历　'+(next?next.date.slice(5)+' '+next.title:'暂无已核实的近期日程');
+      el('agenda-list').innerHTML = plan.calendar.map(x=>{
+        const url = /^https?:\/\//i.test(x.url) ? '　<a target="_blank" rel="noopener noreferrer" href="'+esc(x.url)+'">来源</a>' : '';
+        return '<p><b>'+esc(x.date+'　'+x.title)+'</b>'+url+'<br><small>'+
+          esc(x.status+' · '+x.themes.join('、')+'　'+x.check)+'</small></p>';
+      }).join('') || '<small>未来 30 天暂无日程</small>';
+    }
+    el('flow-metrics').textContent = [
+      s.transition!==s.state && s.transition,
+      m.amount && '沪深 A 股成交 '+(m.amount/1e8).toFixed(0)+' 亿',
+      m.activity && '近十日中位数的 '+m.activity+' 倍',
+      m.top_share && m.leaders.join('、')+' 占行业成交 '+m.top_share+'%',
+      m.total && m.funded+'/'+m.total+' 个主题近五日净申购',
+      '行业、席位、融资和申赎截至 '+s.through
+    ].filter(Boolean).join('　');
+    el('flow-hypotheses').innerHTML = line(s.scenario,s.check)+flow.map(([k,x])=>{
+      const from = x.sources.length?x.sources.join('、')+' 降温':'';
+      const title = [label(k), from, x.target && '观察 '+x.target].filter(Boolean).join('　');
+      return line(title,[x.reason,x.invalid,!x.target && x.watch.length && '日常关注 '+x.watch.join('、')].filter(Boolean).join('。'));
+    }).join('')+p.updates.map(x=>line(x.day+'　'+x.target,x.status)).join('')+
+      '<small>行业成交份额与 ETF 申赎分别验证，无法据此识别同一笔资金。</small>';
+    el('flow-actors').innerHTML = p.behavior.map(x=>line(x.label+'　'+x.finding,x.evidence)).join('')+
+      p.branches.map(x=>line(x.name+'　近十日上榜 '+x.days+' 天','最近 '+x.last+'，榜单净额合计 '+x.net+' 亿')).join('');
+    el('flow-industries').innerHTML = Object.entries(p.industries).sort((a,b)=>b[1].share-a[1].share)
+      .map(([name,x])=>'<p><em>'+esc(x.share.toFixed(2))+'%</em><b>'+esc(name)+'</b>'+esc(x.change)+
+        '<br><small>近三日成交份额为此前的 '+esc(x.power)+' 倍　相对沪深 300 '+esc(x.rel3)+' 个百分点</small></p>')
+      .join('') || '当期数据不足';
+    el('flow-history').innerHTML = '<p>近 21 期公布的五日结果　'+Object.entries(s.recent_grades).map(([k,g])=>
+      esc(label(k))+' '+esc(g.wins)+'/'+esc(g.count)).join('　')+
+      '<br><small>命中要求跑赢沪深 300、在同类中排名前四分之一，并且行业成交份额上升或主题净申购。</small></p>'+
+      [...p.verified.filter(x=>x.h!==5 || x.win==null), ...p.recent.slice().reverse()].map(x=>
+        line(x.day+'　'+label(x.kind)+'　'+(x.target || '未提名')+'　'+x.h+'日 '+x.status,
+          x.excess!=null?'相对沪深 300 '+x.excess+' 个百分点，'+
+          (x.kind==='theme'?'净申购 '+x.change+' 亿':'成交份额变化 '+x.change+' 个百分点'):x.reason)).join('');
+  }
+
+  function renderDirections(r) {
+    const view = document.getElementById('directions');
+    view.hidden = !r?.day;
+    if (view.hidden) return;
+    const watch = r.watch.map(k=>k+' · '+r.items[k].discovery);
+    document.getElementById('direction-summary').textContent =
+      r.day.slice(5)+'　'+(watch.slice(0,3).join('　') || '暂无明确回流方向');
+    document.getElementById('direction-status').textContent = [
+      r.market, '转弱方向　'+(r.fading.join('、') || '暂无'),
+      '截至 '+r.through+' 的申赎估算', '可评估 '+r.quality.directions+' / '+Object.keys(r.items).length+' 个方向'
+    ].join('　');
+    const money = n=>(n>0?'+':'')+(n/1e8).toFixed(2)+' 亿';
+    document.getElementById('direction-list').innerHTML =
+      [...new Set([...r.watch,...r.fading,...Object.keys(r.items)])].map(name=>{
+        const v = r.items[name], f = v.flow;
+        const pressure = r.opportunities?.detail?.[name]?.pressure;
+      const label = [v.discovery || v.stage,pressure?.stage].filter(Boolean).join(' · ');
+        const text = f.valid ? '近 5 日 '+money(f.net['5'])+'　近 20 日 '+money(f.net['20'])+
+          ' · '+f.positive+'/'+f.covered+' 只净申购' : '披露不足 '+f.covered+'/'+f.total;
+        return '<p'+(pressure?' title="'+esc(pressure.reason)+'"':'')+'><strong>'+esc(name)+'</strong>'+esc(label)+'<br><small>'+esc(text)+'</small></p>';
+      }).join('');
+    const matched = r.followups.filter(x=>r.fading.includes(x.source) && r.watch.includes(x.target));
+    document.getElementById('direction-record').textContent = matched.map(x=>
+      x.source+'转弱后，'+x.target+'五日跑赢沪深 300 共 '+x.wins+'/'+x.n+' 次'+(x.sparse?'（样本少）':'')
+    ).join('　');
+  }
+
   function renderAll() {
     const { ov, bt } = state;
     if (!ov) return;
 
     renderQuotes(ov);
+    renderMarket(ov.sectors);
+    renderDirections(ov.sectors);
 
     const latestBrief = (ov.briefs || []).find(b=>!ov.focus_code || b.kind==='premarket-'+state.selected);
     const firstJ = (ov.judgments || []).find(j=>j.etf_code===state.selected);
@@ -1628,7 +1797,34 @@ def render_dashboard_html(base: str = "") -> str:
     <div class="ov-matrix" id="ov-matrix"></div>
   </aside>
   <section class="panel">
+    <details id="market-flow" hidden>
+      <summary><strong id="flow-title"></strong><span id="flow-brief"></span><span id="flow-call"></span></summary>
+      <div id="outlook-region" hidden>
+        <p id="phase-note"></p>
+        <div id="periods" class="flow-columns"></div>
+        <small>按自然日比较主题收盘涨跌。相似日期可能重叠，区间不代表保底收益。</small>
+        <details><summary>银行、红利、电力与沪深 300</summary><div class="flow-columns" id="defensive-flow"></div></details>
+      </div>
+      <div id="flow-metrics"></div>
+      <div class="flow-columns" id="opportunity-grid" hidden>
+        <section><h3>当前走强</h3><div id="op-active"></div></section>
+        <section><h3>潜伏观察</h3><div id="op-watch"></div></section>
+      </div>
+      <details id="agenda" hidden><summary id="agenda-title">预期日历</summary><div id="agenda-list"></div></details>
+      <div class="flow-columns">
+        <section><h3>退潮与可能去向</h3><div id="flow-hypotheses"></div></section>
+        <section><h3>资金行为线索</h3><div id="flow-actors"></div></section>
+      </div>
+      <details><summary>行业成交与变化</summary><div id="flow-industries"></div></details>
+      <details><summary>追踪与验证</summary><div id="flow-history"></div></details>
+    </details>
     <div id="security" aria-live="polite"></div>
+    <details id="directions" hidden>
+      <summary><strong>行业资金</strong><span id="direction-summary"></span></summary>
+      <p id="direction-status"></p>
+      <div id="direction-list"></div>
+      <small id="direction-record"></small>
+    </details>
     <section class="research" id="research" aria-label="研判与复盘">
       <div class="section-head">
         <nav class="tabs" aria-label="研判与复盘">
@@ -1769,6 +1965,7 @@ def create_server(engine: RadarEngine) -> ThreadingHTTPServer:
                         "focus_code": engine.focus_code(),
                         "judgments": engine.judgments(),
                         "history": engine.records(),
+                        "sectors": book.overview() if (book := getattr(engine, "sector_book", None)) else {},
                         "analyses": engine.db.recent_analyses(25),
                         "intraday_checks": engine.db.recent_intraday_checks(20),
                         "briefs": engine.db.recent_briefs(5),

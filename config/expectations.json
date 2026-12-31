@@ -1,0 +1,125 @@
+[
+  {
+    "id": "wrc26",
+    "known": "2026-07-31",
+    "date": "2026-08-19",
+    "themes": [
+      "机器人"
+    ],
+    "title": "世界机器人大会",
+    "check": "关注试点能否变成批量交付",
+    "kind": "展会",
+    "url": "https://www.beijing.gov.cn/ywdt/gzdt/202607/t20260708_4752981.html"
+  },
+  {
+    "id": "risk26",
+    "known": "2026-07-31",
+    "date": "2026-08-20",
+    "themes": [
+      "网安"
+    ],
+    "title": "网络数据安全风险评估办法施行",
+    "check": "留意重要数据处理者的评估采购和合同",
+    "kind": "政策",
+    "url": "https://www.cac.gov.cn/2026-06/18/c_1783525609778371.htm"
+  },
+  {
+    "id": "battery26",
+    "known": "2026-07-31",
+    "date": "2026-09-03",
+    "themes": [
+      "电池"
+    ],
+    "title": "世界动力电池大会拟举行",
+    "check": "关注量产和车企订单",
+    "kind": "计划",
+    "url": "https://www.miit-eidc.com/art/2026/5/28/art_504_2273.html"
+  },
+  {
+    "id": "ic26",
+    "known": "2026-07-31",
+    "date": "2026-09-09",
+    "themes": [
+      "芯片",
+      "半导体设备",
+      "通信"
+    ],
+    "title": "集成电路创新博览会及同期光博会",
+    "check": "核实芯片、设备和光通信新品的客户验证",
+    "kind": "展会",
+    "url": "https://iicieexpo.com/news/1681_info.html"
+  },
+  {
+    "id": "pt26",
+    "known": "2026-07-31",
+    "date": "2026-09-21",
+    "themes": [
+      "通信"
+    ],
+    "title": "信息通信展预告窗口",
+    "check": "关注运营商采购与设备商订单，日期以会前更新为准",
+    "kind": "计划",
+    "url": "https://www.beijing.gov.cn/fwcj/calendar/zlzh/6a42949b9405807783d02425.html"
+  },
+  {
+    "id": "canton26",
+    "known": "2026-07-31",
+    "date": "2026-10-15",
+    "themes": [
+      "机器人"
+    ],
+    "title": "广交会服务机器人专区",
+    "check": "关注海外订单与交付周期",
+    "kind": "展会",
+    "url": "https://www.sz.gov.cn/cn/xxgk/zfxxgj/tzgg/content/post_12812697.html"
+  },
+  {
+    "id": "ciie26",
+    "known": "2026-07-31",
+    "date": "2026-11-05",
+    "themes": [
+      "消费"
+    ],
+    "title": "进博会消费品展区",
+    "check": "关注实际采购金额和复购",
+    "kind": "展会",
+    "url": "https://www.ciie.org/resource/static/zbh/default/assets-2025/download/PDF/CIIE2026InvitationBrochure_CN.pdf#page=2"
+  },
+  {
+    "id": "power26",
+    "known": "2026-07-31",
+    "date": "2026-12-03",
+    "themes": [
+      "电网设备"
+    ],
+    "title": "上海国际电力电工展",
+    "check": "跟踪输配电设备招标与交付",
+    "kind": "展会",
+    "url": "https://www.epchinashow.com/EP26/press/ShowUpdateNews/simp/45"
+  },
+  {
+    "id": "air26",
+    "known": "2026-07-31",
+    "date": "2026-12-07",
+    "themes": [
+      "军工"
+    ],
+    "title": "珠海航展",
+    "check": "区分装备展示与确定采购",
+    "kind": "展会",
+    "url": "https://www.zaobao.com.sg/news/china/story20260724-9415165"
+  },
+  {
+    "id": "ces27",
+    "known": "2026-07-31",
+    "date": "2027-01-06",
+    "themes": [
+      "机器人",
+      "芯片"
+    ],
+    "title": "CES 2027 开幕",
+    "check": "展期已公布，核对国内企业参与及订单，主题关联待验证",
+    "kind": "展会",
+    "url": "https://www.ces.tech/press-releases/ces-2026-the-future-is-here"
+  }
+]

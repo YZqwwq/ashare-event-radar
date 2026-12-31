@@ -7,6 +7,7 @@ from datetime import datetime
 from typing import Any
 
 from . import points
+from .sector_book import SectorBook
 from .analyzer import EventAnalyzer
 from .config import BJ_TZ, Settings
 from .db import RadarDB, bj_today
@@ -37,6 +38,9 @@ class RadarEngine:
         self.notifier = Notifier(settings.webhook_url)
         self._scan_lock = threading.Lock()
         self._judging = threading.Lock()
+        self.sector_book = (SectorBook(settings.data_dir, [e["code"] for e in self.watchlist["etfs"]],
+                                      news_reader=self.db.schedule_news)
+                            if points.enabled(self.watchlist) else None)
 
     def close(self) -> None:
         self.db.close()
@@ -332,6 +336,8 @@ class RadarEngine:
             if single:
                 if len(contexts) != 1 or contexts[0]["code"] != code:
                     raise ValueError("研判对象不一致")
+                if book := getattr(self, "sector_book", None):
+                    book.attach(contexts[0], at)
                 points.prepare(contexts[0], at)
             if mode == "deep" and (single or staged or self.analyzer.can_call_ai()):
                 optional(intent.enrich, at, contexts)
@@ -480,6 +486,8 @@ def start_scheduler(engine: RadarEngine, stop_event: threading.Event) -> threadi
 
             stop_event.wait(15.0)
 
+    if book := getattr(engine, "sector_book", None):
+        threading.Thread(target=book.run, args=(stop_event,), name="sector-closes", daemon=True).start()
     t = threading.Thread(target=_loop, name="radar-scheduler", daemon=True)
     t.start()
     return t

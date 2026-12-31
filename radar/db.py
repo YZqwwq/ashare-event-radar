@@ -193,6 +193,17 @@ class RadarDB:
             self._conn.execute("UPDATE news_events SET status=? WHERE id=?", (status, news_id))
             self._conn.commit()
 
+    def schedule_news(self, cutoff: float):
+        with self._lock:
+            rows = self._conn.execute(
+                """SELECT id,title,url,published_at,fetched_at FROM news_events
+                   WHERE fetched_at BETWEEN ? AND ? AND published_at != ''
+                   AND (title LIKE '%将于%' OR title LIKE '%定于%' OR title LIKE '%自%年%')
+                   ORDER BY fetched_at DESC, id DESC LIMIT 500""",
+                (cutoff-90*86400,cutoff),
+            ).fetchall()
+        return [dict(r) for r in rows]
+
     def get_queued_news(self, limit: int = 8) -> list[dict[str, Any]]:
         with self._lock:
             rows = self._conn.execute(
